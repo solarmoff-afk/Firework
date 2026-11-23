@@ -34,22 +34,14 @@ impl CodeBuilder {
             let field_ident = format_ident!("{}", field_name);
             let spark_ident = format_ident!("{}", name);
 
-            match self.flags.compile_type {
-                CompileType::Component => {
-                    final_tokens.extend(quote!(
-                        self.#field_ident = Some(#spark_ident);
-                    ));
-                }
+            let target = self.target(statement.screen_index);
 
-                _ => {
-                    let set_field_str = static_gen::set_field(&struct_name, &field_name, name);
-                    let set_field_expr = Self::convert_string_to_syn(&set_field_str);
-
-                    final_tokens.extend(quote!(
-                        #set_field_expr
-                    ));
-                }
-            };
+            final_tokens.extend(FieldStorage::set_field(
+                target,
+                &field_ident,
+                &quote!(#spark_ident),
+                _span,
+            ));
 
             return true;
         }

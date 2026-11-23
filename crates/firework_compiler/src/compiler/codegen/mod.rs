@@ -7,3 +7,4 @@ pub mod generator;
 pub mod ir;
 pub mod lower;
 pub mod transform;
+pub mod storage;
