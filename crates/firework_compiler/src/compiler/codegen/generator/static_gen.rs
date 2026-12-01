@@ -7,6 +7,8 @@ use proc_macro2::TokenStream;
 use quote::format_ident;
 use quote::quote;
 
+use crate::CompileFlags;
+
 /// Хелпер для декларации статического экземпляра структуры экрана (слайда), заполняет
 /// все поля как None, то есть требует чтобы все поля структуры были строго Option. Это
 /// не проблема так как компилятор раста не скомпилирует код который использует переменные
@@ -139,7 +141,7 @@ pub(crate) fn init_instance_tokens(
 /// считает что все поля в экземпляре это Option поэтому автоматически задае́т
 /// им значение как Some( ... ) где "..." это ввод
 #[cfg(not(feature = "safety"))]
-pub(crate) fn set_field(instance_name: &str, field_name: &str, value: &str) -> String {
+pub(crate) fn set_field_default(instance_name: &str, field_name: &str, value: &str) -> String {
     // Статический экземпляр имеет имя в верхнем регистре поэтому для правильной генерации
     // нужно возвести имя структуры в верхний регистр
     let instance_name_upper = instance_name.to_uppercase();
@@ -150,12 +152,26 @@ pub(crate) fn set_field(instance_name: &str, field_name: &str, value: &str) -> S
 }
 
 #[cfg(feature = "safety")]
-pub(crate) fn set_field(instance_name: &str, field_name: &str, value: &str) -> String {
+pub(crate) fn set_field_default(instance_name: &str, field_name: &str, value: &str) -> String {
     let instance_name_upper = instance_name.to_uppercase();
     format!(
         "\t{}_INSTANCE.with(|inst| {{ inst.borrow_mut().{} = Some({}); }});\n",
         instance_name_upper, field_name, value,
     )
+}
+
+/// Функция переадресации set_field
+pub(crate) fn set_field(
+    instance_name: &str,
+    field_name: &str,
+    value: &str,
+    flags: CompileFlags,
+) -> String {
+    if !flags.hot_reload {
+        return set_field_default(instance_name, field_name, value);
+    }
+
+    String::new()
 }
 
 /// Хелпер для получения значения поля с забиранием владения (take) для Option полей

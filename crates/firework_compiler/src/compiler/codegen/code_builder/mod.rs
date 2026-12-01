@@ -21,7 +21,6 @@ use super::transform::traits::ToExpr;
 
 use crate::CompileFlags;
 use crate::compiler::CodegenVisitor;
-use crate::compiler::codegen::storage::AccessTarget;
 
 pub struct CodeBuilder {
     /// Токены которые вставляются под конец функции за пределами цикла реактивности
@@ -247,10 +246,6 @@ impl CodeBuilder {
         }
 
         update_widgets_statements
-    }
-
-    pub(crate) fn target(&self, screen_index: u128) -> AccessTarget {
-        AccessTarget::new(screen_index, self.flags)
     }
 }
 

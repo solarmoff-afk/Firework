@@ -21,7 +21,6 @@ use super::generator::static_gen::*;
 use super::ir::{FireworkIR, FireworkStatement};
 
 use crate::CompileFlags;
-use crate::compiler::codegen::storage::AccessTarget;
 
 pub struct CodegenVisitor<'a> {
     pub escape_tokens: Vec<TokenStream>,
@@ -134,10 +133,6 @@ impl<'a> CodegenVisitor<'a> {
 
             self.widget_mask_count.insert(*screen_id, count);
         }
-    }
-
-    pub(crate) fn target(&self, screen_index: u128) -> AccessTarget {
-        AccessTarget::new(screen_index, self.flags)
     }
 }
 

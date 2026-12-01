@@ -448,7 +448,7 @@ impl CodegenVisitor<'_> {
                 let field_name = format!("_fwc__fwc_widget_bitmask{}", mask_index + 1);
                 let copy_name = format!("_fwc_widget_bitmask{}.get()", mask_index + 1);
                 let set_field_str =
-                    static_gen::set_field(&struct_name_raw, &field_name, &copy_name);
+                    static_gen::set_field(&struct_name_raw, &field_name, &copy_name, self.flags);
 
                 widgets_gen_snapshot.extend(CodeBuilder::convert_string_to_syn(&set_field_str));
             }

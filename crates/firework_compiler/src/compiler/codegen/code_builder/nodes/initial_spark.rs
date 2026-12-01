@@ -61,27 +61,49 @@ impl CodeBuilder {
 
             let ident = format_ident!("{}", name);
 
-            let target = self.target(statement.screen_index);
+            match self.flags.compile_type {
+                CompileType::Component => {
+                    let field_name_ident = format_ident!("_fwc_spark_{}", id);
 
-            let value_tokens = if target.is_component() {
-                expr_body_tokens.clone()
-            } else {
-                Self::convert_string_to_syn(&expr_body.to_string())
-            };
+                    final_tokens.extend(quote_spanned!(span=>
+                        if firework_ui::tiny_matches!(
+                            _fwc_event,
+                            firework_ui::LifeCycle::Build
+                        ) {
+                            self.#field_name_ident = Some(#expr_body_tokens);
+                        }
 
-            let set_expr = FieldStorage::set_field(target, &field_ident, &value_tokens, span);
-            let take_expr = FieldStorage::take_field(target, &field_ident, span);
-
-            final_tokens.extend(quote_spanned!(span=>
-                if firework_ui::tiny_matches!(
-                    _fwc_event,
-                    firework_ui::LifeCycle::Build
-                ) {
-                    #set_expr
+                        let #modifier #ident = self.#field_name_ident.take()
+                            .expect("State not init");
+                    ));
                 }
 
-                let #modifier #ident = #take_expr;
-            ));
+                _ => {
+                    let set_field_str = static_gen::set_field(
+                        &struct_name,
+                        &field_name,
+                        &expr_body.to_string(),
+                        self.flags,
+                    );
+
+                    let set_field_expr = Self::convert_string_to_syn(&set_field_str);
+
+                    let take_field_str = static_gen::take_field(&struct_name_upper, &field_name);
+
+                    let take_field_expr = Self::convert_string_to_syn(&take_field_str);
+
+                    final_tokens.extend(quote_spanned!(span=>
+                        if firework_ui::tiny_matches!(
+                            _fwc_event,
+                            firework_ui::LifeCycle::Build
+                        ) {
+                            #set_field_expr
+                        }
+
+                        let #modifier #ident = #take_field_expr;
+                    ));
+                }
+            }
 
             return true;
         };

@@ -2,6 +2,7 @@
 // Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
 
 pub mod easing;
+pub mod hot_reload;
 pub mod layout;
 pub mod null_adapter;
 pub mod runtime;

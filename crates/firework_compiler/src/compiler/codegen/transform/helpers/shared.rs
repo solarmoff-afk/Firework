@@ -16,7 +16,8 @@ impl CodegenVisitor<'_> {
 
         for field in &self.ir.shared.state {
             let field_name = format!("_fwc_spark_{}", field.id);
-            let set_field_str = static_gen::set_field(&struct_name, &field_name, &field.init);
+            let set_field_str =
+                static_gen::set_field(&struct_name, &field_name, &field.init, self.flags);
             statements.push(CodeBuilder::convert_string_to_syn(&set_field_str));
         }
 
