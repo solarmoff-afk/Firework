@@ -150,6 +150,9 @@ pub enum AdapterCommand<'a> {
     /// Устаналивает существующий объект как виртуальный канвас
     SharedVCanvas(usize, usize),
 
+    /// Устанавливает цвет фона окна (RGBA). Если альфа это 0 то фон не рисуется (прозрачный)
+    SetBackgroundColor(/* Цвет RGBA */ (u8, u8, u8, u8)),
+
     /// Возвращает AdapterResult::ShaderLang
     GetShaderLanguage,
 

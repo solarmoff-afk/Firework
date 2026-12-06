@@ -105,6 +105,8 @@ struct AdapterState {
     capture_armed: bool,
     // hit_group -> элемент, найденный в момент нажатия.
     captures: Vec<(u16, usize)>,
+
+    background_color: (u8, u8, u8, u8),
 }
 
 static ADAPTER_STATE: Mutex<AdapterState> = Mutex::new(AdapterState {
@@ -118,6 +120,7 @@ static ADAPTER_STATE: Mutex<AdapterState> = Mutex::new(AdapterState {
     pointer_down: false,
     capture_armed: false,
     captures: Vec::new(),
+    background_color: (0, 0, 0, 0),
 });
 
 fn resolve_vcanvas(objects: &[RenderObject], obj: &RenderObject) -> (i32, i32, i32, i32) {
@@ -565,6 +568,13 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
             AdapterResult::Size(size.0, size.1)
         }
 
+        AdapterCommand::SetBackgroundColor(color) => {
+            state.background_color = color;
+            state.dirty = true;
+
+            AdapterResult::Void
+        }
+
         AdapterCommand::Render => AdapterResult::Void,
     }
 }
@@ -811,97 +821,72 @@ impl eframe::App for FireworkEguiApp {
             }
         }
 
-        egui::CentralPanel::default()
-            .frame(egui::Frame::none())
-            .show(ctx, |ui| {
-                for obj in objects_to_draw {
-                    let rect = egui::Rect::from_min_size(
-                        egui::pos2(
-                            (obj.pos.0 + obj.vcanvas.0) as f32,
-                            (obj.pos.1 + obj.vcanvas.1) as f32,
-                        ),
-                        egui::vec2(obj.size.0 as f32, obj.size.1 as f32),
-                    );
+        let bg = {
+            let state = ADAPTER_STATE.lock().unwrap();
+            state.background_color
+        };
 
-                    let color = egui::Color32::from_rgba_unmultiplied(
-                        obj.color.0,
-                        obj.color.1,
-                        obj.color.2,
-                        obj.color.3,
-                    );
+        let frame = if bg.3 > 0 {
+            egui::Frame::none().fill(egui::Color32::from_rgba_unmultiplied(
+                bg.0, bg.1, bg.2, bg.3,
+            ))
+        } else {
+            egui::Frame::none()
+        };
 
-                    let current_painter = if let Some(clip_id) = obj.clip_to {
-                        if let Some(clip_rect) = clip_rects.get(&clip_id) {
-                            ui.painter().with_clip_rect(*clip_rect)
-                        } else {
-                            ui.painter().clone()
-                        }
+        egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
+            for obj in objects_to_draw {
+                let rect = egui::Rect::from_min_size(
+                    egui::pos2(
+                        (obj.pos.0 + obj.vcanvas.0) as f32,
+                        (obj.pos.1 + obj.vcanvas.1) as f32,
+                    ),
+                    egui::vec2(obj.size.0 as f32, obj.size.1 as f32),
+                );
+
+                let color = egui::Color32::from_rgba_unmultiplied(
+                    obj.color.0,
+                    obj.color.1,
+                    obj.color.2,
+                    obj.color.3,
+                );
+
+                let current_painter = if let Some(clip_id) = obj.clip_to {
+                    if let Some(clip_rect) = clip_rects.get(&clip_id) {
+                        ui.painter().with_clip_rect(*clip_rect)
                     } else {
                         ui.painter().clone()
-                    };
-
-                    let current_painter = if obj.vcanvas.2 > 0 && obj.vcanvas.3 > 0 {
-                        let vcanvas_rect = egui::Rect::from_min_size(
-                            egui::pos2(obj.vcanvas.0 as f32, obj.vcanvas.1 as f32),
-                            egui::vec2(obj.vcanvas.2 as f32, obj.vcanvas.3 as f32),
-                        );
-
-                        current_painter.with_clip_rect(vcanvas_rect)
-                    } else {
-                        current_painter
-                    };
-
-                    if obj.shadow_color.3 > 0 {
-                        if obj.is_text {
-                            let job = create_layout_job(&obj);
-                            let galley = ctx.fonts(|f| f.layout_job(job));
-                            let shadow_pos = egui::pos2(
-                                (obj.pos.0 + obj.vcanvas.0) as f32 + obj.shadow_offset.0 as f32,
-                                (obj.pos.1 + obj.vcanvas.1) as f32 + obj.shadow_offset.1 as f32,
-                            );
-                            let shadow_color = egui::Color32::from_rgba_unmultiplied(
-                                obj.shadow_color.0,
-                                obj.shadow_color.1,
-                                obj.shadow_color.2,
-                                obj.shadow_color.3,
-                            );
-                            current_painter.galley(shadow_pos, galley, shadow_color);
-                        } else {
-                            let rounding = egui::Rounding {
-                                nw: obj.corner_radius.0 as f32,
-                                ne: obj.corner_radius.1 as f32,
-                                se: obj.corner_radius.2 as f32,
-                                sw: obj.corner_radius.3 as f32,
-                            };
-
-                            let shadow_color = egui::Color32::from_rgba_unmultiplied(
-                                obj.shadow_color.0,
-                                obj.shadow_color.1,
-                                obj.shadow_color.2,
-                                obj.shadow_color.3,
-                            );
-
-                            let shadow = Shadow {
-                                offset: egui::vec2(
-                                    obj.shadow_offset.0 as f32,
-                                    obj.shadow_offset.1 as f32,
-                                ),
-                                blur: obj.shadow_blur as f32,
-                                spread: 0.0,
-                                color: shadow_color,
-                            };
-
-                            current_painter.add(shadow.as_shape(rect, rounding));
-                        }
                     }
+                } else {
+                    ui.painter().clone()
+                };
 
+                let current_painter = if obj.vcanvas.2 > 0 && obj.vcanvas.3 > 0 {
+                    let vcanvas_rect = egui::Rect::from_min_size(
+                        egui::pos2(obj.vcanvas.0 as f32, obj.vcanvas.1 as f32),
+                        egui::vec2(obj.vcanvas.2 as f32, obj.vcanvas.3 as f32),
+                    );
+
+                    current_painter.with_clip_rect(vcanvas_rect)
+                } else {
+                    current_painter
+                };
+
+                if obj.shadow_color.3 > 0 {
                     if obj.is_text {
                         let job = create_layout_job(&obj);
-                        let pos = egui::pos2(
-                            (obj.pos.0 + obj.vcanvas.0) as f32,
-                            (obj.pos.1 + obj.vcanvas.1) as f32,
+                        let galley = ctx.fonts(|f| f.layout_job(job));
+                        let shadow_pos = egui::pos2(
+                            (obj.pos.0 + obj.vcanvas.0) as f32 + obj.shadow_offset.0 as f32,
+                            (obj.pos.1 + obj.vcanvas.1) as f32 + obj.shadow_offset.1 as f32,
                         );
-                        current_painter.galley(pos, ctx.fonts(|f| f.layout_job(job)), color);
+                        let shadow_color = egui::Color32::from_rgba_unmultiplied(
+                            obj.shadow_color.0,
+                            obj.shadow_color.1,
+                            obj.shadow_color.2,
+                            obj.shadow_color.3,
+                        );
+                        current_painter.galley(shadow_pos, galley, shadow_color);
                     } else {
                         let rounding = egui::Rounding {
                             nw: obj.corner_radius.0 as f32,
@@ -910,18 +895,54 @@ impl eframe::App for FireworkEguiApp {
                             sw: obj.corner_radius.3 as f32,
                         };
 
-                        let stroke_color = egui::Color32::from_rgba_unmultiplied(
-                            obj.border_color.0,
-                            obj.border_color.1,
-                            obj.border_color.2,
-                            obj.border_color.3,
+                        let shadow_color = egui::Color32::from_rgba_unmultiplied(
+                            obj.shadow_color.0,
+                            obj.shadow_color.1,
+                            obj.shadow_color.2,
+                            obj.shadow_color.3,
                         );
-                        let stroke = egui::Stroke::new(obj.border_width as f32, stroke_color);
 
-                        current_painter.rect(rect, rounding, color, stroke);
+                        let shadow = Shadow {
+                            offset: egui::vec2(
+                                obj.shadow_offset.0 as f32,
+                                obj.shadow_offset.1 as f32,
+                            ),
+                            blur: obj.shadow_blur as f32,
+                            spread: 0.0,
+                            color: shadow_color,
+                        };
+
+                        current_painter.add(shadow.as_shape(rect, rounding));
                     }
                 }
-            });
+
+                if obj.is_text {
+                    let job = create_layout_job(&obj);
+                    let pos = egui::pos2(
+                        (obj.pos.0 + obj.vcanvas.0) as f32,
+                        (obj.pos.1 + obj.vcanvas.1) as f32,
+                    );
+                    current_painter.galley(pos, ctx.fonts(|f| f.layout_job(job)), color);
+                } else {
+                    let rounding = egui::Rounding {
+                        nw: obj.corner_radius.0 as f32,
+                        ne: obj.corner_radius.1 as f32,
+                        se: obj.corner_radius.2 as f32,
+                        sw: obj.corner_radius.3 as f32,
+                    };
+
+                    let stroke_color = egui::Color32::from_rgba_unmultiplied(
+                        obj.border_color.0,
+                        obj.border_color.1,
+                        obj.border_color.2,
+                        obj.border_color.3,
+                    );
+                    let stroke = egui::Stroke::new(obj.border_width as f32, stroke_color);
+
+                    current_painter.rect(rect, rounding, color, stroke);
+                }
+            }
+        });
 
         ctx.request_repaint();
     }
