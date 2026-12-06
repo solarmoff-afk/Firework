@@ -1,6 +1,7 @@
 // [AI GEN ADAPTER EXAMPLE FOR TEST]
 
 use eframe::egui;
+use egui::epaint::Shadow;
 use firework_ui::{AdapterClickPhase, AdapterCommand, AdapterEvent, AdapterResult, ShaderLanguage};
 use std::sync::Mutex;
 
@@ -26,6 +27,9 @@ struct RenderObject {
     clip_to: Option<usize>,
     vcanvas: (i32, i32, i32, i32),
     vcanvas_ref: Option<usize>,
+    shadow_offset: (i16, i16),
+    shadow_blur: u16,
+    shadow_color: (u8, u8, u8, u8),
 }
 
 impl Default for RenderObject {
@@ -49,6 +53,9 @@ impl Default for RenderObject {
             clip_to: None,
             vcanvas: (0, 0, 0, 0),
             vcanvas_ref: None,
+            shadow_offset: (0, 0),
+            shadow_blur: 0,
+            shadow_color: (0, 0, 0, 0),
         }
     }
 }
@@ -74,6 +81,9 @@ impl RenderObject {
             clip_to: None,
             vcanvas: (0, 0, 0, 0),
             vcanvas_ref: None,
+            shadow_offset: (0, 0),
+            shadow_blur: 0,
+            shadow_color: (0, 0, 0, 0),
         }
     }
 }
@@ -476,7 +486,16 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
             AdapterResult::Void
         }
 
-        AdapterCommand::SetShadow(..) => AdapterResult::Void,
+        AdapterCommand::SetShadow(id, offset, blur, color) => {
+            if let Some(obj) = state.objects.get_mut(id) {
+                obj.shadow_offset = offset;
+                obj.shadow_blur = blur;
+                obj.shadow_color = color;
+                state.dirty = true;
+            }
+
+            AdapterResult::Void
+        }
 
         AdapterCommand::Remove(id) => {
             if let Some(obj) = state.objects.get_mut(id) {
@@ -831,6 +850,50 @@ impl eframe::App for FireworkEguiApp {
                     } else {
                         current_painter
                     };
+
+                    if obj.shadow_color.3 > 0 {
+                        if obj.is_text {
+                            let job = create_layout_job(&obj);
+                            let galley = ctx.fonts(|f| f.layout_job(job));
+                            let shadow_pos = egui::pos2(
+                                (obj.pos.0 + obj.vcanvas.0) as f32 + obj.shadow_offset.0 as f32,
+                                (obj.pos.1 + obj.vcanvas.1) as f32 + obj.shadow_offset.1 as f32,
+                            );
+                            let shadow_color = egui::Color32::from_rgba_unmultiplied(
+                                obj.shadow_color.0,
+                                obj.shadow_color.1,
+                                obj.shadow_color.2,
+                                obj.shadow_color.3,
+                            );
+                            current_painter.galley(shadow_pos, galley, shadow_color);
+                        } else {
+                            let rounding = egui::Rounding {
+                                nw: obj.corner_radius.0 as f32,
+                                ne: obj.corner_radius.1 as f32,
+                                se: obj.corner_radius.2 as f32,
+                                sw: obj.corner_radius.3 as f32,
+                            };
+
+                            let shadow_color = egui::Color32::from_rgba_unmultiplied(
+                                obj.shadow_color.0,
+                                obj.shadow_color.1,
+                                obj.shadow_color.2,
+                                obj.shadow_color.3,
+                            );
+
+                            let shadow = Shadow {
+                                offset: egui::vec2(
+                                    obj.shadow_offset.0 as f32,
+                                    obj.shadow_offset.1 as f32,
+                                ),
+                                blur: obj.shadow_blur as f32,
+                                spread: 0.0,
+                                color: shadow_color,
+                            };
+
+                            current_painter.add(shadow.as_shape(rect, rounding));
+                        }
+                    }
 
                     if obj.is_text {
                         let job = create_layout_job(&obj);
