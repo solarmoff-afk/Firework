@@ -14,7 +14,8 @@ pub fn is_widget(name: &str) -> bool {
     // нужны для выполнения логики с синтаксисом DSL виджет
     name == "component" ||
     name == "layout"    ||
-    name == "timer"
+    name == "timer"     ||
+    name == "surface"
 }
 
 /// Эта функция нужна чтобы проверить, имеет ли виджет отображение

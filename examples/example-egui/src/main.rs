@@ -37,11 +37,9 @@ fn test_screen() {
     let mut button_position = spark!((10, 10));
     let mut button2_position = spark!((150, 10));
 
-    /*
     surface! {
         color: (255, 255, 255),
     }
-    */
 
     rect! {
         position: button_position,
