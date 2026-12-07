@@ -21,12 +21,16 @@ pub fn process_compile(
     compile_type: CompileType,
     use_counter: bool,
     hot_reload: bool,
+    route: Option<String>,
 ) -> TokenStream2 {
     let ast = FireworkAst { tokens: input };
 
     let flags = CompileFlags {
         compile_type,
         hot_reload,
+
+        // HACK: Чтобы оставить структуру copy
+        route: route.map(|s| &*Box::leak(s.into_boxed_str())),
     };
 
     let id = if use_counter {

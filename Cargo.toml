@@ -6,7 +6,7 @@ members = ["examples/example-async",
   "examples/example-simple", "examples/example-window",
   "firework",
   "crates/firework_compiler",
-  "crates/firework_dev", "crates/firework_devtools",
+  "crates/firework_dev", "crates/firework_devtools", "examples/example-router",
 ]
 
 [profile.release]

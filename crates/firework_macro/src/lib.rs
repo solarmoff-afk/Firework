@@ -6,7 +6,8 @@ extern crate proc_macro;
 use firework_compiler::*;
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
-use syn::{Fields, Ident, ItemEnum, Type, parse_macro_input};
+use syn::punctuated::Punctuated;
+use syn::{Fields, Ident, ItemEnum, Meta, Token, Type, parse_macro_input};
 
 #[proc_macro]
 pub fn shared(input: TokenStream) -> TokenStream {
@@ -15,6 +16,7 @@ pub fn shared(input: TokenStream) -> TokenStream {
         CompileType::Shared,
         false,
         cfg!(feature = "hot_reload"),
+        None,
     )
 }
 
@@ -25,6 +27,7 @@ pub fn component(input: TokenStream) -> TokenStream {
         CompileType::Component,
         false,
         cfg!(feature = "hot_reload"),
+        None,
     )
 }
 
@@ -35,16 +38,20 @@ pub fn ui_block(input: TokenStream) -> TokenStream {
         CompileType::Screen,
         true,
         cfg!(feature = "hot_reload"),
+        None,
     )
 }
 
 #[proc_macro_attribute]
-pub fn ui(_args: proc_macro::TokenStream, input: TokenStream) -> TokenStream {
+pub fn ui(args: proc_macro::TokenStream, input: TokenStream) -> TokenStream {
+    let route = parse_route(args.into());
+
     process_macro(
         input,
         CompileType::Screen,
         true,
         cfg!(feature = "hot_reload"),
+        route,
     )
 }
 
@@ -53,9 +60,10 @@ fn process_macro(
     compile_type: CompileType,
     use_counter: bool,
     hot_reload: bool,
+    route: Option<String>,
 ) -> TokenStream {
     let input = parse_macro_input!(input);
-    process_compile(input, compile_type, use_counter, hot_reload).into()
+    process_compile(input, compile_type, use_counter, hot_reload, route).into()
 }
 
 #[proc_macro_attribute]
@@ -66,6 +74,36 @@ pub fn effect(
     input
 }
 
+fn parse_route(args: proc_macro2::TokenStream) -> Option<String> {
+    if args.is_empty() {
+        return None;
+    }
+
+    let metas = syn::parse::Parser::parse2(Punctuated::<Meta, Token![,]>::parse_terminated, args)
+        .unwrap_or_else(|e| panic!("invalid #[ui(...)]: {e}"));
+
+    let mut route: Option<String> = None;
+    for meta in metas {
+        match meta {
+            Meta::NameValue(nv) if nv.path.is_ident("route") => {
+                match nv.value {
+                    syn::Expr::Lit(syn::ExprLit {
+                        lit: syn::Lit::Str(s),
+                        ..
+                    }) => {
+                        route = Some(s.value()); // LitStr -> String
+                    }
+                    other => panic!(
+                        "`route` must be a string literal: {}",
+                        quote::quote!(#other)
+                    ),
+                }
+            }
+            other => panic!("unknown #[ui] argument: {}", quote::quote!(#other)),
+        }
+    }
+    route
+}
 /// Макрос для firework_adapter который позволяет синхронизировать структуру адаптера и
 /// структуру для тестов (так как интеграционные тесты хранят команды в статике, а лайфтайм
 /// 'a делает это невозможным)

@@ -12,6 +12,11 @@ pub enum CompileType {
 pub struct CompileFlags {
     pub compile_type: CompileType,
     pub hot_reload: bool,
+
+    // Только для экрана, это аргумент макроса атрибута #[ui] который нужен, чтобы указать адрнс
+    // роутинга этого экрана. К слову, тут тот ещё хак, чтобы не убирать copy у структуры
+    #[allow(dead_code)]
+    pub route: Option<&'static str>,
 }
 
 impl CompileFlags {
@@ -19,6 +24,7 @@ impl CompileFlags {
         Self {
             compile_type: CompileType::Screen,
             hot_reload: false,
+            route: None,
         }
     }
 }
