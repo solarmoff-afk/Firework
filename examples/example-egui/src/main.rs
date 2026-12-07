@@ -97,6 +97,7 @@ fn test_screen() {
     text! {
         text: "Firework",
         position: (x, 200),
+        wrap_width: 200,
         color: (255, 165, 0),
         font_size: 72,
         on_click: || {

@@ -74,6 +74,12 @@ impl DefaultTextSkin {
         self
     }
 
+    pub fn wrap_width(self, width: u32) -> Self {
+        let _ = adapter_command(AdapterCommand::SetTextWrapWidth(self.handle, width));
+        self.update_size();
+        self
+    }
+
     pub fn __id(&self) -> usize {
         self.handle
     }
