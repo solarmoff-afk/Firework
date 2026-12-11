@@ -257,10 +257,10 @@ pub fn get_root_variable_name(expr: &Expr) -> Option<String> {
         // дальше функция найдёт field и поймёт что это тоже поле и на 2 вызов
         // рекурсии найдёт корень (path), в этом примере это spark1
         Expr::Field(field_expr) => {
-            if let Expr::Path(path_expr) = &*field_expr.base {
-                if path_expr.to_token_stream().to_string() == "self" {
-                    return Some(field_expr.to_token_stream().to_string().replace(" ", ""));
-                }
+            if let Expr::Path(path_expr) = &*field_expr.base
+                && path_expr.to_token_stream().to_string() == "self"
+            {
+                return Some(field_expr.to_token_stream().to_string().replace(" ", ""));
             }
 
             get_root_variable_name(&field_expr.base)

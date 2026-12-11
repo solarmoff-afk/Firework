@@ -5,7 +5,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 echo -e "${YELLOW}Starting clippy auto fix...${NC}"
-cargo clippy -p firework_macro --fix --allow-dirty --allow-staged --no-deps -- -D warnings
+cargo clippy -p firework_compiler --fix --allow-dirty --allow-staged --no-deps -- -D warnings
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}Clippy: successfully${NC}"
@@ -16,7 +16,7 @@ fi
 
 echo ""
 echo -e "${YELLOW}Code formating...${NC}"
-cargo fmt -p firework_macro
+cargo fmt -p firework_compiler
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}Fmt: successfully${NC}"

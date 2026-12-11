@@ -25,10 +25,10 @@ impl<'ast> Visit<'ast> for PropsFinder<'_> {
         if let Expr::Path(path_expr) = &*i.base
             && path_expr.path.is_ident("self")
         {
-            let field_name = format!("self.{}", i.member.to_token_stream().to_string());
+            let field_name = format!("self.{}", i.member.to_token_stream());
 
             if let Some((_, _, id)) = self.props.iter().find(|(name, _, _)| name == &field_name) {
-                let full_path = format!("{}", field_name);
+                let full_path = field_name.to_string();
                 if !self
                     .found
                     .iter()
@@ -49,7 +49,7 @@ impl<'ast> Visit<'ast> for PropsFinder<'_> {
             let method_name = i.method.to_string();
 
             if let Some((_, _, id)) = self.props.iter().find(|(name, _, _)| name == &method_name) {
-                let full_path = format!("{}", method_name);
+                let full_path = method_name.to_string();
                 if !self
                     .found
                     .iter()

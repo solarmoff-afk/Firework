@@ -133,12 +133,9 @@ pub enum AdapterCommand<'a> {
 
     /// Дае́т примитиву по хэндлу тень. SetVisible скрывает объект целиком включая
     /// его тень. цвет объекта не влияет на цвет тени
-    SetShadow(
-        /* Хэндл */ usize,
-        /* Смещение тени x, y */ (i16, i16),
-        /* Размытие */ u16,
-        /* Цвет RGBA */ (u8, u8, u8, u8),
-    ),
+    SetShadowOffset(usize, (i16, i16)),
+    SetShadowBlur(usize, u16),
+    SetShadowColor(usize, (u8, u8, u8, u8)),
 
     /// Принимает два хэндла и применяет обрезку по форме
     SetClipTo(usize, usize),

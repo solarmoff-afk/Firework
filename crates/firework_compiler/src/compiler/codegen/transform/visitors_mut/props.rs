@@ -52,8 +52,7 @@ impl CodegenVisitor<'_> {
                 // Обновление бита в маске
                 let set_bit = if let Some(declaration) =
                     self.ir.component_structs.get(&struct_name.to_string())
-                    && let Some(prop) =
-                        declaration.find_prop(format!("self.{}", field_name.to_string()))
+                    && let Some(prop) = declaration.find_prop(format!("self.{}", field_name))
                 {
                     let bitmask = get_spark_mask(prop.bit) - 1;
                     let bitmask_name = format_ident!("_fwc_component_bitmask_{}", bitmask);
@@ -92,12 +91,11 @@ impl CodegenVisitor<'_> {
     fn get_type_from_prop(&self, field_type: &Type) -> Option<Type> {
         if let Type::Path(TypePath { path, .. }) = field_type {
             for segment in &path.segments {
-                if segment.ident == "Prop" {
-                    if let PathArguments::AngleBracketed(args) = &segment.arguments {
-                        if let Some(GenericArgument::Type(inner_ty)) = args.args.first() {
-                            return Some(inner_ty.clone());
-                        }
-                    }
+                if segment.ident == "Prop"
+                    && let PathArguments::AngleBracketed(args) = &segment.arguments
+                    && let Some(GenericArgument::Type(inner_ty)) = args.args.first()
+                {
+                    return Some(inner_ty.clone());
                 }
             }
         }

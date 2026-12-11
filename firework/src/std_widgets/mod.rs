@@ -112,6 +112,24 @@ impl DefaultRectSkin {
         self.set_vcanvas(handle);
         self
     }
+
+    /// Смещение тени (x, y)
+    pub fn shadow_offset(self, offset: (i16, i16)) -> Self {
+        let _ = adapter_command(AdapterCommand::SetShadowOffset(self.handle, offset));
+        self
+    }
+
+    /// Радиус размытия тени
+    pub fn shadow_blur(self, blur: u16) -> Self {
+        let _ = adapter_command(AdapterCommand::SetShadowBlur(self.handle, blur));
+        self
+    }
+
+    /// Цвет тени с альфа каналом
+    pub fn shadow_color(self, color: (u8, u8, u8, u8)) -> Self {
+        let _ = adapter_command(AdapterCommand::SetShadowColor(self.handle, color));
+        self
+    }
 }
 
 impl Widget for DefaultRectSkin {

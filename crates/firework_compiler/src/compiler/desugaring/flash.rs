@@ -19,12 +19,13 @@ impl DesugarVisitor {
         }
 
         for item in &mut i.items {
-            if let ImplItem::Fn(method) = item {
-                if method.sig.ident == "flash" && Self::is_valid_flash_return(&method.sig.output) {
-                    method.block.stmts.push(parse_quote! {
-                        firework_ui::_fwrt_terminator!();
-                    });
-                }
+            if let ImplItem::Fn(method) = item
+                && method.sig.ident == "flash"
+                && Self::is_valid_flash_return(&method.sig.output)
+            {
+                method.block.stmts.push(parse_quote! {
+                    firework_ui::_fwrt_terminator!();
+                });
             }
         }
     }

@@ -50,15 +50,15 @@ impl VisitMut for DesugarVisitor {
         if let Some(segment) = i.mac.path.segments.last() {
             let name = segment.ident.to_string();
 
-            if name == "component" || name == "shared" {
-                if let Ok(mut file) = syn::parse2::<syn::File>(i.mac.tokens.clone()) {
-                    self.visit_file_mut(&mut file);
+            if (name == "component" || name == "shared")
+                && let Ok(mut file) = syn::parse2::<syn::File>(i.mac.tokens.clone())
+            {
+                self.visit_file_mut(&mut file);
 
-                    let items = file.items;
-                    i.mac.tokens = quote!(#(#items)*);
+                let items = file.items;
+                i.mac.tokens = quote!(#(#items)*);
 
-                    return;
-                }
+                return;
             }
         }
 
@@ -114,16 +114,15 @@ impl VisitMut for DesugarVisitor {
 
                     i.tokens = new_tokens;
                 }
-            } else if name == "effect" {
-                if let Ok(mut exprs) =
+            } else if name == "effect"
+                && let Ok(mut exprs) =
                     syn::punctuated::Punctuated::<Expr, syn::Token![,]>::parse_terminated
                         .parse2(i.tokens.clone())
-                {
-                    for expr in exprs.iter_mut() {
-                        self.visit_expr_mut(expr);
-                    }
-                    i.tokens = quote!(#exprs);
+            {
+                for expr in exprs.iter_mut() {
+                    self.visit_expr_mut(expr);
                 }
+                i.tokens = quote!(#exprs);
             }
         }
         syn::visit_mut::visit_macro_mut(self, i);

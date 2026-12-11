@@ -254,13 +254,31 @@ pub fn network_adapter<'a>(cmd: AdapterCommand<'a>) -> AdapterResult {
             ));
             AdapterResult::Void
         }
-        AdapterCommand::SetShadow(id, (dx, dy), blur, (r, g, b, a)) => {
+
+        AdapterCommand::SetShadowOffset(id, (dx, dy)) => {
             send_json(format!(
-                r#"{{"cmd":"SetShadow","id":{},"offset":[{},{}],"blur":{},"color":[{},{},{},{}]}}"#,
-                id, dx, dy, blur, r, g, b, a
+                r#"{{"cmd":"SetShadowOffset","id":{},"offset":[{},{}]}}"#,
+                id, dx, dy
             ));
             AdapterResult::Void
         }
+
+        AdapterCommand::SetShadowBlur(id, blur) => {
+            send_json(format!(
+                r#"{{"cmd":"SetShadowBlur","id":{},"blur":{}}}"#,
+                id, blur
+            ));
+            AdapterResult::Void
+        }
+
+        AdapterCommand::SetShadowColor(id, (r, g, b, a)) => {
+            send_json(format!(
+                r#"{{"cmd":"SetShadowColor","id":{},"color":[{},{},{},{}]}}"#,
+                id, r, g, b, a
+            ));
+            AdapterResult::Void
+        }
+
         AdapterCommand::SetClipTo(id, clip_id) => {
             send_json(format!(
                 r#"{{"cmd":"SetClipTo","id":{},"clip_id":{}}}"#,

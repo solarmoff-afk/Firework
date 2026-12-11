@@ -58,19 +58,17 @@ fn flatten_into(
         for child in nested {
             flatten_into(child, new_path.clone(), out);
         }
+    } else if parent_path.is_empty() {
+        // Обычное свойство верхнего уровня
+        out.push(prop);
     } else {
-        if parent_path.is_empty() {
-            // Обычное свойство верхнего уровня
-            out.push(prop);
-        } else {
-            // Вложенное свойство (leaf) генерируем полное имя
-            let current_comp = mangle_component(&prop.name);
-            let final_path = format!("_fwcpar_{}__{}", parent_path, current_comp);
-            let new_ident = Ident::new(&final_path, prop.name.span());
+        // Вложенное свойство (leaf) генерируем полное имя
+        let current_comp = mangle_component(&prop.name);
+        let final_path = format!("_fwcpar_{}__{}", parent_path, current_comp);
+        let new_ident = Ident::new(&final_path, prop.name.span());
 
-            prop.name = new_ident;
-            out.push(prop);
-        }
+        prop.name = new_ident;
+        out.push(prop);
     }
 }
 
@@ -129,12 +127,12 @@ impl Parse for WidgetProperty {
                 let _brace_token = syn::braced!(content in fork);
 
                 // Пытаемся распарсить содержимое как свойства (для вложенных блоков)
-                if let Ok(args) = content.parse_terminated(WidgetProperty::parse, Token![,]) {
-                    if content.is_empty() {
-                        input.advance_to(&fork);
-                        nested = Some(args.into_iter().collect());
-                        parsed_as_nested = true;
-                    }
+                if let Ok(args) = content.parse_terminated(WidgetProperty::parse, Token![,])
+                    && content.is_empty()
+                {
+                    input.advance_to(&fork);
+                    nested = Some(args.into_iter().collect());
+                    parsed_as_nested = true;
                 }
             }
 
@@ -149,11 +147,11 @@ impl Parse for WidgetProperty {
             }
 
             let mut is_relative = false;
-            if let Expr::Macro(expr_mac) = &value {
-                if expr_mac.mac.path.is_ident("relative") {
-                    is_relative = true;
-                    value = syn::parse2(expr_mac.mac.tokens.clone())?;
-                }
+            if let Expr::Macro(expr_mac) = &value
+                && expr_mac.mac.path.is_ident("relative")
+            {
+                is_relative = true;
+                value = syn::parse2(expr_mac.mac.tokens.clone())?;
             }
 
             Ok(WidgetProperty {

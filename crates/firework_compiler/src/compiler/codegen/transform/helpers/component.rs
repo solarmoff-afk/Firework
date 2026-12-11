@@ -130,7 +130,7 @@ impl CodegenVisitor<'_> {
             return quote! { false };
         }
 
-        let num_masks = (declaration.props_counter + 63) / 64;
+        let num_masks = declaration.props_counter.div_ceil(64);
 
         let mut conditions = Vec::new();
         for i in 0..num_masks {

@@ -497,12 +497,7 @@ impl CodegenVisitor<'_> {
 
                     for prop in &declaration.props {
                         // Локальная маска на уровне флеша
-                        let local_bit =
-                            if let Some(local) = declaration.component_prop_id.get(&prop.name) {
-                                local
-                            } else {
-                                &0
-                            };
+                        let local_bit = declaration.component_prop_id.get(&prop.name).unwrap_or(&0);
                         let local_bitmask = get_spark_mask(*local_bit);
                         let local_bitmask_name = format_ident!("_fwc_bitmask{}", local_bitmask);
                         let local_id: u8 = normalize_bit_index(*local_bit);
@@ -606,15 +601,14 @@ impl CodegenVisitor<'_> {
                         .ir
                         .component_structs
                         .get(&component_name.unwrap_or("".to_string()))
+                    && component.props_counter != 0
                 {
-                    if component.props_counter != 0 {
-                        for i in 0..get_spark_mask(component.props_counter) {
-                            let name = format_ident!("_fwc_component_bitmask_{}", i);
+                    for i in 0..get_spark_mask(component.props_counter) {
+                        let name = format_ident!("_fwc_component_bitmask_{}", i);
 
-                            final_stmts.extend(parse_batch(quote! {
-                                self.#name = 0;
-                            }));
-                        }
+                        final_stmts.extend(parse_batch(quote! {
+                            self.#name = 0;
+                        }));
                     }
                 }
 
@@ -749,7 +743,9 @@ impl CodegenVisitor<'_> {
             let field_type: Type = syn::parse2(quote_spanned! { span=>
                 core::option::Option<#field_type_tokens>
             })
-            .expect(format!("IE: Failed to parse field type: \"{}\"", field_type_tokens).as_str());
+            .unwrap_or_else(|_| {
+                panic!("IE: Failed to parse field type: \"{}\"", field_type_tokens)
+            });
 
             // Кодогенерация поля
             let field = Field {

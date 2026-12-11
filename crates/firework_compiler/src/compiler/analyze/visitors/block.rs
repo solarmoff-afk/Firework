@@ -49,7 +49,7 @@ impl<'ast> Analyzer {
 
         // Если в условии есть спарки то else блок будет реактивным, так как основное
         // условие реактивное
-        if sparks.len() > 0 {
+        if !sparks.is_empty() {
             else_action = FireworkAction::ReactiveElse;
         }
 

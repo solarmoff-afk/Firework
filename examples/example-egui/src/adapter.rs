@@ -489,14 +489,27 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
             AdapterResult::Void
         }
 
-        AdapterCommand::SetShadow(id, offset, blur, color) => {
+        AdapterCommand::SetShadowOffset(id, offset) => {
             if let Some(obj) = state.objects.get_mut(id) {
                 obj.shadow_offset = offset;
+                state.dirty = true;
+            }
+            AdapterResult::Void
+        }
+
+        AdapterCommand::SetShadowBlur(id, blur) => {
+            if let Some(obj) = state.objects.get_mut(id) {
                 obj.shadow_blur = blur;
+                state.dirty = true;
+            }
+            AdapterResult::Void
+        }
+
+        AdapterCommand::SetShadowColor(id, color) => {
+            if let Some(obj) = state.objects.get_mut(id) {
                 obj.shadow_color = color;
                 state.dirty = true;
             }
-
             AdapterResult::Void
         }
 

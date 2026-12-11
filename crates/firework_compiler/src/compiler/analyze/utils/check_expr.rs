@@ -101,6 +101,7 @@ impl ExprAnalyzeResult {
         }
     }
 
+    #[allow(dead_code)]
     pub fn len(&self) -> usize {
         self.sparks.len()
     }
