@@ -94,19 +94,11 @@ fn test_screen() {
         }
     }
 
-    // Карточка
-    mshadow! {
+    mcard! {
         position: (100, 330),
         size: (220, 120),
         rounded: 16,
         elevation: 8,
-    }
-
-    rect! {
-        position: (100, 330),
-        size: (220, 120),
-        color: (255, 255, 255),
-        rounded: 16,
     }
 
     text! {

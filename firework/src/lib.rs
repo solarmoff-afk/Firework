@@ -23,7 +23,8 @@ pub use runtime::dyn_list::{DynList, ListEntry};
 pub use runtime_errors::RENDER_ADAPTER_MISSING_ERROR;
 
 pub use std_widgets::DefaultRectSkin;
-pub use std_widgets::material::mshadow::MaterialShadow;
+pub use std_widgets::material::card::MaterialCard;
+pub use std_widgets::material::shadow::MaterialShadow;
 pub use std_widgets::surface::DefaultSkinSurface;
 pub use std_widgets::text::DefaultTextSkin;
 pub use std_widgets::timer::Timer;

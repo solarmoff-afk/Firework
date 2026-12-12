@@ -9,14 +9,14 @@ pub fn is_widget(name: &str) -> bool {
     name == "text"      ||
     name == "button"    ||
     name == "app_bar"   ||
+    name == "mcard"   ||
 
     // Функциональные виджеты, они не имеют набора рендер примитивов (скина) и
     // нужны для выполнения логики с синтаксисом DSL виджет
     name == "component" ||
     name == "layout"    ||
     name == "timer"     ||
-    name == "surface"   ||
-    name == "mshadow"
+    name == "surface"
 }
 
 /// Эта функция нужна чтобы проверить, имеет ли виджет отображение
