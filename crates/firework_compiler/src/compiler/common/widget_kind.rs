@@ -15,12 +15,18 @@ pub fn is_widget(name: &str) -> bool {
     name == "component" ||
     name == "layout"    ||
     name == "timer"     ||
-    name == "surface"
+    name == "surface"   ||
+    name == "mshadow"
 }
 
 /// Эта функция нужна чтобы проверить, имеет ли виджет отображение
 pub fn is_ui_widget(name: &str) -> bool {
-    name == "rect" || name == "text" || name == "button" || name == "app_bar" || name == "component"
+    name == "rect"
+        || name == "text"
+        || name == "button"
+        || name == "app_bar"
+        || name == "component"
+        || name == "mshadow"
 }
 
 /// Эта функция определяет явлется ли макрос лайаутом, лайаут это контейнер который

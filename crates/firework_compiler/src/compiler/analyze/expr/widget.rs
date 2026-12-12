@@ -224,6 +224,7 @@ pub fn map_skin(widget_name: &str) -> Option<String> {
         "text" => Some("firework_ui::DefaultTextSkin".to_string()),
         "timer" => Some("firework_ui::Timer".to_string()),
         "surface" => Some("firework_ui::DefaultSkinSurface".to_string()),
+        "mshadow" => Some("firework_ui::MaterialShadow".to_string()),
 
         // Не имеет скина так как явлется функциональным виджетом
         _ => None,

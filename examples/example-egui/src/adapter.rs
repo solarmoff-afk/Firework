@@ -908,24 +908,14 @@ impl eframe::App for FireworkEguiApp {
                             sw: obj.corner_radius.3 as f32,
                         };
 
-                        let shadow_color = egui::Color32::from_rgba_unmultiplied(
-                            obj.shadow_color.0,
-                            obj.shadow_color.1,
-                            obj.shadow_color.2,
-                            obj.shadow_color.3,
+                        draw_gaussian_shadow(
+                            &current_painter,
+                            rect,
+                            rounding,
+                            obj.shadow_offset,
+                            obj.shadow_blur,
+                            obj.shadow_color,
                         );
-
-                        let shadow = Shadow {
-                            offset: egui::vec2(
-                                obj.shadow_offset.0 as f32,
-                                obj.shadow_offset.1 as f32,
-                            ),
-                            blur: obj.shadow_blur as f32,
-                            spread: 0.0,
-                            color: shadow_color,
-                        };
-
-                        current_painter.add(shadow.as_shape(rect, rounding));
                     }
                 }
 
@@ -958,5 +948,63 @@ impl eframe::App for FireworkEguiApp {
         });
 
         ctx.request_repaint();
+    }
+}
+
+fn draw_gaussian_shadow(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    rounding: egui::Rounding,
+    offset: (i16, i16),
+    blur: u16,
+    color: (u8, u8, u8, u8),
+) {
+    let offset_vec = egui::vec2(offset.0 as f32, offset.1 as f32);
+
+    if blur == 0 {
+        let shadow_color =
+            egui::Color32::from_rgba_unmultiplied(color.0, color.1, color.2, color.3);
+        let shadow = Shadow {
+            offset: offset_vec,
+            blur: 0.0,
+            spread: 0.0,
+            color: shadow_color,
+        };
+        painter.add(shadow.as_shape(rect, rounding));
+        return;
+    }
+
+    // Формула из Skia: sigma = blurRadius * 0.57735 + 0.5
+    let sigma = blur as f32 * 0.57735 + 0.5;
+    let total_alpha = color.3 as f32 / 255.0;
+
+    // 5 линейных колец, аппроксимирующих гауссов спад 0.5 * (1 - erf(x / (sigma * sqrt(2))))
+    const STEPS: [(f32, f32); 5] = [
+        (1.5, 0.28),
+        (2.5, 0.28),
+        (3.7, 0.22),
+        (5.2, 0.14),
+        (7.0, 0.08),
+    ];
+
+    for (width_mul, weight) in STEPS {
+        // Учитываем альфа композитинг 1 - prod(1 - a_i) = total_alpha
+        let layer_alpha = (1.0 - (1.0 - total_alpha).powf(weight)) * 255.0;
+        let alpha_u8 = layer_alpha.round().clamp(0.0, 255.0) as u8;
+        if alpha_u8 == 0 {
+            continue;
+        }
+
+        let layer_color =
+            egui::Color32::from_rgba_unmultiplied(color.0, color.1, color.2, alpha_u8);
+
+        let shadow = Shadow {
+            offset: offset_vec,
+            blur: sigma * width_mul,
+            spread: 0.0,
+            color: layer_color,
+        };
+
+        painter.add(shadow.as_shape(rect, rounding));
     }
 }
