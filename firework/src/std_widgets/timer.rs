@@ -119,5 +119,5 @@ impl<T> Widget for Timer<T> {
         true
     }
 
-    fn __on_click(&self, _context: BuildContext) {}
+    fn __on_click(&self, _context: (u32, u32)) {}
 }

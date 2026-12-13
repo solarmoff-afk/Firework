@@ -133,14 +133,6 @@ impl CodeBuilder {
                                 if _fwrt_hit_object_id == _fwc_wb_1.__id() && firework_ui::tiny_matches!(_fwrt_phase, firework_ui::AdapterClickPhase::Ended) {
                                     let mut _fwc_cl = #closure_expr;
                                     _fwc_cl();
-
-                                    firework_ui::std_widgets::widget::Widget::__on_click(
-                                        &_fwc_wb_1,
-                                        firework_ui::BuildContext {
-                                            depth: _fwc_depth,
-                                            cycle: _fwc_event,
-                                        },
-                                    );
                                 }
                             }),
 
@@ -176,6 +168,24 @@ impl CodeBuilder {
                         continue;
                     }
                 }
+
+                widget_reactive.extend(quote_spanned! (span => {
+                    if firework_ui::tiny_matches!(_fwc_event, firework_ui::LifeCycle::Event) {
+                        if let firework_ui::CurrentEvent::Touch {
+                            hit_object_id: Some(_fwrt_hit_object_id),
+                            phase: _fwrt_phase,
+                            x: _fwrt_x,
+                            y: _fwrt_y,
+                        } = firework_ui::take_current_event() {
+                            if firework_ui::tiny_matches!(_fwrt_phase, firework_ui::AdapterClickPhase::Began) {
+                                firework_ui::std_widgets::widget::Widget::__on_click(
+                                    &_fwc_wb_1,
+                                    (_fwrt_x, _fwrt_y),
+                                );
+                            }
+                        }
+                    }
+                }));
 
                 // Название метода берётся из названия поля
                 let method_ident = format_ident!("{}", name);

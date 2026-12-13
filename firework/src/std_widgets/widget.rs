@@ -32,7 +32,7 @@ pub trait Widget {
         true
     }
 
-    fn __on_click(&self, context: BuildContext);
+    fn __on_click(&self, context: (u32, u32));
 }
 
 /// Реализация Widget для &mut T, так как он нужен в safety режиме на этапе расчёта Z. &mut
@@ -79,7 +79,7 @@ impl<T: Widget + ?Sized> Widget for &mut T {
         (**self).is_layout_visible()
     }
 
-    fn __on_click(&self, context: BuildContext) {
+    fn __on_click(&self, context: (u32, u32)) {
         (**self).__on_click(context);
     }
 }

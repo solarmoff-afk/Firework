@@ -162,5 +162,5 @@ impl Widget for DefaultTextSkin {
         false
     }
 
-    fn __on_click(&self, _context: BuildContext) {}
+    fn __on_click(&self, _context: (u32, u32)) {}
 }

@@ -1,7 +1,6 @@
 // Часть проекта Firework с открытым исходным кодом.
 // Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
 
-use crate::BuildContext;
 use crate::std_widgets::widget::Widget;
 use firework_adapter::AdapterCommand;
 
@@ -53,5 +52,5 @@ impl Widget for DefaultSkinSurface {
         false
     }
 
-    fn __on_click(&self, _context: BuildContext) {}
+    fn __on_click(&self, _context: (u32, u32)) {}
 }

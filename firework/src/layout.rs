@@ -386,7 +386,7 @@ impl<T: Widget> Widget for LayoutState<T> {
     }
 
     #[inline(always)]
-    fn __on_click(&self, context: BuildContext) {
+    fn __on_click(&self, context: (u32, u32)) {
         self.widget.__on_click(context);
     }
 
