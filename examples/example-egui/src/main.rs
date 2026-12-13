@@ -48,6 +48,17 @@ fn test_screen() {
         rounded: 16,
 
         on_touch: |e: TouchEvent| {
+            if e.is_began() {
+                firework_ui::adapter_command(firework_ui::AdapterCommand::Ripple(
+                    0,
+                    firework_ui::RippleParams {
+                        center: Some((e.x as i32, e.y as i32)),
+                        color: (255, 255, 255, 130),
+                        ..Default::default()
+                    },
+                ));
+            }
+
             if e.is_moved() {
                 button_position.0 = (e.x as i32) - 50;
                 button_position.1 = (e.y as i32) - 50;

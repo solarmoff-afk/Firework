@@ -150,6 +150,13 @@ pub fn null_adapter(_cmd: AdapterCommand) -> AdapterResult {
             AdapterResult::Void
         }
 
+        AdapterCommand::Ripple(_id, _params) => {
+            #[cfg(feature = "detail")]
+            println!("[NULL_ADAPTER] Ripple: id={}, params={:?}", _id, _params);
+
+            AdapterResult::Void
+        }
+
         AdapterCommand::GetShaderLanguage => AdapterResult::ShaderLang(ShaderLanguage::Software),
 
         _ => AdapterResult::Void,

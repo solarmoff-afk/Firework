@@ -14,7 +14,7 @@ mod runtime_errors;
 use std::cell::RefCell;
 
 pub use firework_adapter::{
-    AdapterClickPhase, AdapterCommand, AdapterEvent, AdapterResult, ShaderLanguage,
+    AdapterClickPhase, AdapterCommand, AdapterEvent, AdapterResult, RippleParams, ShaderLanguage,
 };
 pub use firework_macro::{component, effect, shared, ui};
 

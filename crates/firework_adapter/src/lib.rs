@@ -155,6 +155,9 @@ pub enum AdapterCommand<'a> {
 
     /// Возвращает AdapterResult::Size, который содержит ширину и высоту окна
     GetViewport,
+
+    /// Возвращает AdapterResult::Void
+    Ripple(usize, RippleParams),
 }
 
 /// Перечисления для реализации абстракции над событием EventLoop. В своей реализации
@@ -223,4 +226,34 @@ pub enum ShaderLanguage {
     Glsl,
 
     Wgsl,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RippleParams {
+    /// Точка старта волны в экранных координатах (None это центр прямоугольника)
+    pub center: Option<(i32, i32)>,
+
+    /// Цвет волны (RGBA)
+    pub color: (u8, u8, u8, u8),
+
+    /// Длительность анимации в мс (например 550)
+    pub duration_ms: u32,
+
+    /// Максимальный радиус в пикселях (0 это автоматически до дальнего угла прямоугольника)
+    pub max_radius: u32,
+
+    /// Включить ли искры по фронту волны (как в InkSparkle)
+    pub sparkle: bool,
+}
+
+impl Default for RippleParams {
+    fn default() -> Self {
+        Self {
+            center: None,
+            color: (255, 255, 255, 64),
+            duration_ms: 550,
+            max_radius: 0,
+            sparkle: true,
+        }
+    }
 }

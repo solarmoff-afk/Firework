@@ -1,11 +1,30 @@
 // [AI GEN ADAPTER EXAMPLE FOR TEST]
 
+#![allow(unexpected_cfgs)]
+
 use eframe::egui;
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+use eframe::egui_glow;
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+use eframe::glow::{self, HasContext};
+#[cfg(feature = "wgpu")]
+use eframe::{egui_wgpu, wgpu};
 use egui::epaint::Shadow;
-use firework_ui::{AdapterClickPhase, AdapterCommand, AdapterEvent, AdapterResult, ShaderLanguage};
+use firework_ui::{
+    AdapterClickPhase, AdapterCommand, AdapterEvent, AdapterResult, RippleParams, ShaderLanguage,
+};
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+use std::sync::Arc;
 use std::sync::Mutex;
 
 const MAX_OBJECTS: usize = 4096;
+
+#[derive(Clone)]
+struct ActiveRipple {
+    params: RippleParams,
+    elapsed_secs: f32,
+    duration_secs: f32,
+}
 
 #[derive(Clone)]
 struct RenderObject {
@@ -30,6 +49,7 @@ struct RenderObject {
     shadow_offset: (i16, i16),
     shadow_blur: u16,
     shadow_color: (u8, u8, u8, u8),
+    ripples: Vec<ActiveRipple>,
 }
 
 impl Default for RenderObject {
@@ -56,6 +76,7 @@ impl Default for RenderObject {
             shadow_offset: (0, 0),
             shadow_blur: 0,
             shadow_color: (0, 0, 0, 0),
+            ripples: Vec::new(),
         }
     }
 }
@@ -84,6 +105,7 @@ impl RenderObject {
             shadow_offset: (0, 0),
             shadow_blur: 0,
             shadow_color: (0, 0, 0, 0),
+            ripples: Vec::new(),
         }
     }
 }
@@ -122,6 +144,633 @@ static ADAPTER_STATE: Mutex<AdapterState> = Mutex::new(AdapterState {
     captures: Vec::new(),
     background_color: (0, 0, 0, 0),
 });
+
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+const RIPPLE_VERT_SHADER: &str = include_str!("shaders/ripple.vert");
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+const RIPPLE_FRAG_SHADER: &str = include_str!("shaders/ripple.frag");
+#[cfg(feature = "wgpu")]
+const RIPPLE_WGSL_SHADER: &str = include_str!("shaders/ripple.wgsl");
+
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+struct RippleGlRenderer {
+    program: glow::Program,
+    vao: glow::VertexArray,
+    u_rect_ndc: Option<glow::UniformLocation>,
+    u_rect_size: Option<glow::UniformLocation>,
+    u_rounding: Option<glow::UniformLocation>,
+    u_color: Option<glow::UniformLocation>,
+    u_composite_1: Option<glow::UniformLocation>,
+    u_center: Option<glow::UniformLocation>,
+    u_max_radius: Option<glow::UniformLocation>,
+    u_resolution_scale: Option<glow::UniformLocation>,
+    u_noise_scale: Option<glow::UniformLocation>,
+    u_noise_phase: Option<glow::UniformLocation>,
+    u_circle1: Option<glow::UniformLocation>,
+    u_circle2: Option<glow::UniformLocation>,
+    u_circle3: Option<glow::UniformLocation>,
+    u_rotation1: Option<glow::UniformLocation>,
+    u_rotation2: Option<glow::UniformLocation>,
+    u_rotation3: Option<glow::UniformLocation>,
+}
+
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+static RIPPLE_GL: Mutex<Option<RippleGlRenderer>> = Mutex::new(None);
+
+#[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+impl RippleGlRenderer {
+    unsafe fn compile_shader(gl: &glow::Context, ty: u32, src: &str) -> glow::Shader {
+        unsafe {
+            let shader = gl.create_shader(ty).expect("create_shader");
+            gl.shader_source(shader, src);
+            gl.compile_shader(shader);
+            if !gl.get_shader_compile_status(shader) {
+                panic!(
+                    "Ripple shader compile error: {}",
+                    gl.get_shader_info_log(shader)
+                );
+            }
+            shader
+        }
+    }
+
+    unsafe fn new(gl: &glow::Context) -> Self {
+        unsafe {
+            let vs = Self::compile_shader(gl, glow::VERTEX_SHADER, RIPPLE_VERT_SHADER);
+            let fs = Self::compile_shader(gl, glow::FRAGMENT_SHADER, RIPPLE_FRAG_SHADER);
+            let program = gl.create_program().expect("create_program");
+            gl.attach_shader(program, vs);
+            gl.attach_shader(program, fs);
+            gl.bind_attrib_location(program, 0, "a_unit");
+            gl.link_program(program);
+            if !gl.get_program_link_status(program) {
+                panic!(
+                    "Ripple shader link error: {}",
+                    gl.get_program_info_log(program)
+                );
+            }
+            gl.delete_shader(vs);
+            gl.delete_shader(fs);
+
+            let quad: [f32; 8] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
+            let mut quad_bytes = [0u8; 32];
+            for (i, v) in quad.iter().enumerate() {
+                quad_bytes[i * 4..(i + 1) * 4].copy_from_slice(&v.to_ne_bytes());
+            }
+
+            let vao = gl.create_vertex_array().expect("create_vertex_array");
+            let vbo = gl.create_buffer().expect("create_buffer");
+
+            gl.bind_vertex_array(Some(vao));
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &quad_bytes, glow::STATIC_DRAW);
+            gl.enable_vertex_attrib_array(0);
+            gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 8, 0);
+            gl.bind_buffer(glow::ARRAY_BUFFER, None);
+            gl.bind_vertex_array(None);
+
+            Self {
+                u_rect_ndc: gl.get_uniform_location(program, "u_rect_ndc"),
+                u_rect_size: gl.get_uniform_location(program, "u_rect_size"),
+                u_rounding: gl.get_uniform_location(program, "u_rounding"),
+                u_color: gl.get_uniform_location(program, "u_color"),
+                u_composite_1: gl.get_uniform_location(program, "u_composite_1"),
+                u_center: gl.get_uniform_location(program, "u_center"),
+                u_max_radius: gl.get_uniform_location(program, "u_max_radius"),
+                u_resolution_scale: gl.get_uniform_location(program, "u_resolution_scale"),
+                u_noise_scale: gl.get_uniform_location(program, "u_noise_scale"),
+                u_noise_phase: gl.get_uniform_location(program, "u_noise_phase"),
+                u_circle1: gl.get_uniform_location(program, "u_circle1"),
+                u_circle2: gl.get_uniform_location(program, "u_circle2"),
+                u_circle3: gl.get_uniform_location(program, "u_circle3"),
+                u_rotation1: gl.get_uniform_location(program, "u_rotation1"),
+                u_rotation2: gl.get_uniform_location(program, "u_rotation2"),
+                u_rotation3: gl.get_uniform_location(program, "u_rotation3"),
+                program,
+                vao,
+            }
+        }
+    }
+}
+
+#[cfg(feature = "wgpu")]
+struct RippleWgpuSlot {
+    buffer: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+}
+
+#[cfg(feature = "wgpu")]
+struct RippleWgpuResources {
+    pipeline: wgpu::RenderPipeline,
+    bind_group_layout: wgpu::BindGroupLayout,
+    slots: Vec<RippleWgpuSlot>,
+}
+
+#[cfg(feature = "wgpu")]
+impl RippleWgpuResources {
+    fn new(device: &wgpu::Device, target_format: wgpu::TextureFormat) -> Self {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("ripple_wgsl"),
+            source: wgpu::ShaderSource::Wgsl(RIPPLE_WGSL_SHADER.into()),
+        });
+
+        let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("ripple_bgl"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
+
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("ripple_pl"),
+            bind_group_layouts: &[&bind_group_layout],
+            push_constant_ranges: &[],
+        });
+
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("ripple_pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: "vs_main",
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: "fs_main",
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: target_format,
+                    blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                ..Default::default()
+            },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+        });
+
+        Self {
+            pipeline,
+            bind_group_layout,
+            slots: Vec::new(),
+        }
+    }
+
+    fn ensure_slot(&mut self, device: &wgpu::Device, idx: usize) {
+        while self.slots.len() <= idx {
+            let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("ripple_uniform"),
+                size: 160,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("ripple_bg"),
+                layout: &self.bind_group_layout,
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: buffer.as_entire_binding(),
+                }],
+            });
+            self.slots.push(RippleWgpuSlot { buffer, bind_group });
+        }
+    }
+}
+
+#[cfg(feature = "wgpu")]
+struct RippleWgpuCallback {
+    slot_idx: usize,
+    uniform_bytes: [u8; 160],
+}
+
+#[cfg(feature = "wgpu")]
+impl egui_wgpu::CallbackTrait for RippleWgpuCallback {
+    fn prepare(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        _screen_descriptor: &egui_wgpu::ScreenDescriptor,
+        _egui_encoder: &mut wgpu::CommandEncoder,
+        callback_resources: &mut egui_wgpu::CallbackResources,
+    ) -> Vec<wgpu::CommandBuffer> {
+        if let Some(res) = callback_resources.get_mut::<RippleWgpuResources>() {
+            res.ensure_slot(device, self.slot_idx);
+            queue.write_buffer(&res.slots[self.slot_idx].buffer, 0, &self.uniform_bytes);
+        }
+        Vec::new()
+    }
+
+    fn paint<'a>(
+        &'a self,
+        _info: egui::PaintCallbackInfo,
+        render_pass: &mut wgpu::RenderPass<'a>,
+        callback_resources: &'a egui_wgpu::CallbackResources,
+    ) {
+        if let Some(res) = callback_resources.get::<RippleWgpuResources>() {
+            render_pass.set_pipeline(&res.pipeline);
+            render_pass.set_bind_group(0, &res.slots[self.slot_idx].bind_group, &[]);
+            render_pass.draw(0..4, 0..1);
+        }
+    }
+}
+
+struct RippleUniforms {
+    rect_ndc: [f32; 4],
+    rect_size: [f32; 2],
+    rounding: [f32; 4],
+    color: [f32; 4],
+    composite_1: [f32; 4],
+    center: [f32; 2],
+    max_radius: f32,
+    resolution_scale: [f32; 2],
+    noise_scale: [f32; 2],
+    noise_phase: f32,
+    circle1: [f32; 2],
+    circle2: [f32; 2],
+    circle3: [f32; 2],
+    rotation1: [f32; 2],
+    rotation2: [f32; 2],
+    rotation3: [f32; 2],
+}
+
+impl RippleUniforms {
+    #[cfg(feature = "wgpu")]
+    fn to_wgsl_bytes(&self) -> [u8; 160] {
+        let floats: [f32; 40] = [
+            self.rect_ndc[0],
+            self.rect_ndc[1],
+            self.rect_ndc[2],
+            self.rect_ndc[3],
+            self.rect_size[0],
+            self.rect_size[1],
+            self.center[0],
+            self.center[1],
+            self.rounding[0],
+            self.rounding[1],
+            self.rounding[2],
+            self.rounding[3],
+            self.color[0],
+            self.color[1],
+            self.color[2],
+            self.color[3],
+            self.composite_1[0],
+            self.composite_1[1],
+            self.composite_1[2],
+            self.composite_1[3],
+            self.max_radius,
+            self.noise_phase,
+            self.resolution_scale[0],
+            self.resolution_scale[1],
+            self.noise_scale[0],
+            self.noise_scale[1],
+            self.circle1[0],
+            self.circle1[1],
+            self.circle2[0],
+            self.circle2[1],
+            self.circle3[0],
+            self.circle3[1],
+            self.rotation1[0],
+            self.rotation1[1],
+            self.rotation2[0],
+            self.rotation2[1],
+            self.rotation3[0],
+            self.rotation3[1],
+            0.0,
+            0.0,
+        ];
+        let mut out = [0u8; 160];
+        for (idx, val) in floats.iter().enumerate() {
+            out[idx * 4..(idx + 1) * 4].copy_from_slice(&val.to_ne_bytes());
+        }
+        out
+    }
+}
+
+fn compute_ripple_uniforms(
+    obj: &RenderObject,
+    rect: egui::Rect,
+    _screen_rect: egui::Rect,
+    ripple: &ActiveRipple,
+) -> RippleUniforms {
+    let w = rect.width().max(1.0);
+    let h = rect.height().max(1.0);
+
+    let t = (ripple.elapsed_secs / ripple.duration_secs.max(0.001)).clamp(0.0, 1.0);
+
+    let r_t = (t / 0.65).min(1.0);
+    let radius_scale = 1.0 - (1.0 - r_t).powi(3);
+
+    let fade_in = (t / 0.15).min(1.0);
+    let fade_out = if t > 0.55 {
+        1.0 - ((t - 0.55) / 0.45)
+    } else {
+        1.0
+    };
+    let u_alpha = (fade_in * fade_out).clamp(0.0, 1.0);
+
+    let base_a = ripple.params.color.3 as f32 / 255.0;
+    let sparkle_alpha = if ripple.params.sparkle {
+        let sp_in = (t / 0.18).min(1.0);
+        let sp_out = if t > 0.35 {
+            (1.0 - (t - 0.35) / 0.50).max(0.0)
+        } else {
+            1.0
+        };
+        sp_in * sp_out * base_a * 0.45
+    } else {
+        0.0
+    };
+
+    let u_blur = 0.28 + 0.45 * (1.0 - radius_scale);
+
+    let center_local = match ripple.params.center {
+        Some((cx, cy)) => [(cx as f32) - rect.min.x, (cy as f32) - rect.min.y],
+        None => [w * 0.5, h * 0.5],
+    };
+
+    let max_radius = if ripple.params.max_radius > 0 {
+        ripple.params.max_radius as f32
+    } else {
+        let dx = center_local[0].max(w - center_local[0]);
+        let dy = center_local[1].max(h - center_local[1]);
+        (dx * dx + dy * dy).sqrt().max(1.0)
+    };
+
+    let a1 = t * 0.6;
+    let a2 = -t * 0.45;
+    let a3 = t * 0.3;
+
+    RippleUniforms {
+        rect_ndc: [-1.0, 1.0, 1.0, -1.0],
+        rect_size: [w, h],
+        rounding: [
+            obj.corner_radius.0 as f32,
+            obj.corner_radius.1 as f32,
+            obj.corner_radius.2 as f32,
+            obj.corner_radius.3 as f32,
+        ],
+        color: [
+            ripple.params.color.0 as f32 / 255.0,
+            ripple.params.color.1 as f32 / 255.0,
+            ripple.params.color.2 as f32 / 255.0,
+            base_a,
+        ],
+        composite_1: [u_alpha, sparkle_alpha, u_blur, radius_scale],
+        center: center_local,
+        max_radius,
+        resolution_scale: [1.0 / w, 1.0 / h],
+        noise_scale: [4.0, 4.0],
+        noise_phase: t,
+        circle1: [0.2 + 0.15 * t, 0.3 - 0.1 * t],
+        circle2: [0.7 - 0.1 * t, 0.6 + 0.15 * t],
+        circle3: [0.5 + 0.1 * t, 0.2 + 0.2 * t],
+        rotation1: [a1.cos(), a1.sin()],
+        rotation2: [a2.cos(), a2.sin()],
+        rotation3: [a3.cos(), a3.sin()],
+    }
+}
+
+fn draw_ripple_software(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    ripple: &ActiveRipple,
+    u: &RippleUniforms,
+) {
+    let alpha = (u.composite_1[0] * u.color[3] * 255.0)
+        .round()
+        .clamp(0.0, 255.0) as u8;
+    if alpha > 0 {
+        let clipped = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
+        let center_pos = egui::pos2(rect.min.x + u.center[0], rect.min.y + u.center[1]);
+        let radius = u.max_radius * u.composite_1[3];
+        let fill = egui::Color32::from_rgba_unmultiplied(
+            ripple.params.color.0,
+            ripple.params.color.1,
+            ripple.params.color.2,
+            alpha,
+        );
+        clipped.circle_filled(center_pos, radius, fill);
+    }
+}
+
+#[allow(unused_variables)]
+fn draw_ripple(
+    painter: &egui::Painter,
+    obj: &RenderObject,
+    rect: egui::Rect,
+    screen_rect: egui::Rect,
+    ripple: &ActiveRipple,
+    shader_lang: ShaderLanguage,
+    wgpu_slot_counter: &mut usize,
+) {
+    let u = compute_ripple_uniforms(obj, rect, screen_rect, ripple);
+
+    match shader_lang {
+        #[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+        ShaderLanguage::Glsl => {
+            let cb = egui_glow::CallbackFn::new(move |_info, gl_painter| {
+                let gl = gl_painter.gl();
+                let mut guard = RIPPLE_GL.lock().unwrap();
+                let renderer = guard.get_or_insert_with(|| unsafe { RippleGlRenderer::new(gl) });
+
+                unsafe {
+                    gl.disable(glow::DEPTH_TEST);
+                    gl.disable(glow::CULL_FACE);
+                    gl.enable(glow::BLEND);
+                    gl.blend_func_separate(
+                        glow::ONE,
+                        glow::ONE_MINUS_SRC_ALPHA,
+                        glow::ONE_MINUS_DST_ALPHA,
+                        glow::ONE,
+                    );
+
+                    gl.use_program(Some(renderer.program));
+                    gl.bind_vertex_array(Some(renderer.vao));
+
+                    gl.uniform_4_f32(
+                        renderer.u_rect_ndc.as_ref(),
+                        u.rect_ndc[0],
+                        u.rect_ndc[1],
+                        u.rect_ndc[2],
+                        u.rect_ndc[3],
+                    );
+                    gl.uniform_2_f32(
+                        renderer.u_rect_size.as_ref(),
+                        u.rect_size[0],
+                        u.rect_size[1],
+                    );
+                    gl.uniform_4_f32(
+                        renderer.u_rounding.as_ref(),
+                        u.rounding[0],
+                        u.rounding[1],
+                        u.rounding[2],
+                        u.rounding[3],
+                    );
+                    gl.uniform_4_f32(
+                        renderer.u_color.as_ref(),
+                        u.color[0],
+                        u.color[1],
+                        u.color[2],
+                        u.color[3],
+                    );
+                    gl.uniform_4_f32(
+                        renderer.u_composite_1.as_ref(),
+                        u.composite_1[0],
+                        u.composite_1[1],
+                        u.composite_1[2],
+                        u.composite_1[3],
+                    );
+                    gl.uniform_2_f32(renderer.u_center.as_ref(), u.center[0], u.center[1]);
+                    gl.uniform_1_f32(renderer.u_max_radius.as_ref(), u.max_radius);
+                    gl.uniform_2_f32(
+                        renderer.u_resolution_scale.as_ref(),
+                        u.resolution_scale[0],
+                        u.resolution_scale[1],
+                    );
+                    gl.uniform_2_f32(
+                        renderer.u_noise_scale.as_ref(),
+                        u.noise_scale[0],
+                        u.noise_scale[1],
+                    );
+                    gl.uniform_1_f32(renderer.u_noise_phase.as_ref(), u.noise_phase);
+                    gl.uniform_2_f32(renderer.u_circle1.as_ref(), u.circle1[0], u.circle1[1]);
+                    gl.uniform_2_f32(renderer.u_circle2.as_ref(), u.circle2[0], u.circle2[1]);
+                    gl.uniform_2_f32(renderer.u_circle3.as_ref(), u.circle3[0], u.circle3[1]);
+                    gl.uniform_2_f32(
+                        renderer.u_rotation1.as_ref(),
+                        u.rotation1[0],
+                        u.rotation1[1],
+                    );
+                    gl.uniform_2_f32(
+                        renderer.u_rotation2.as_ref(),
+                        u.rotation2[0],
+                        u.rotation2[1],
+                    );
+                    gl.uniform_2_f32(
+                        renderer.u_rotation3.as_ref(),
+                        u.rotation3[0],
+                        u.rotation3[1],
+                    );
+
+                    gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+
+                    gl.bind_vertex_array(None);
+                    gl.use_program(None);
+                }
+            });
+
+            painter.add(egui::PaintCallback {
+                rect,
+                callback: Arc::new(cb),
+            });
+        }
+        #[cfg(feature = "wgpu")]
+        ShaderLanguage::Wgsl => {
+            let slot_idx = *wgpu_slot_counter;
+            *wgpu_slot_counter += 1;
+            painter.add(egui_wgpu::Callback::new_paint_callback(
+                rect,
+                RippleWgpuCallback {
+                    slot_idx,
+                    uniform_bytes: u.to_wgsl_bytes(),
+                },
+            ));
+        }
+        _ => {
+            draw_ripple_software(painter, rect, ripple, &u);
+        }
+    }
+}
+
+fn init_renderer(cc: &eframe::CreationContext<'_>) -> ShaderLanguage {
+    #[cfg(any(not(feature = "wgpu"), feature = "glow"))]
+    if cc.gl.is_some() {
+        return ShaderLanguage::Glsl;
+    }
+
+    #[cfg(feature = "wgpu")]
+    if let Some(wgpu_render_state) = &cc.wgpu_render_state {
+        let resources =
+            RippleWgpuResources::new(&wgpu_render_state.device, wgpu_render_state.target_format);
+        wgpu_render_state
+            .renderer
+            .write()
+            .callback_resources
+            .insert(resources);
+        return ShaderLanguage::Wgsl;
+    }
+
+    let _ = cc;
+    ShaderLanguage::Software
+}
+
+fn draw_gaussian_shadow(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    rounding: egui::Rounding,
+    offset: (i16, i16),
+    blur: u16,
+    color: (u8, u8, u8, u8),
+) {
+    let offset_vec = egui::vec2(offset.0 as f32, offset.1 as f32);
+
+    if blur == 0 {
+        let shadow_color =
+            egui::Color32::from_rgba_unmultiplied(color.0, color.1, color.2, color.3);
+        let shadow = Shadow {
+            offset: offset_vec,
+            blur: 0.0,
+            spread: 0.0,
+            color: shadow_color,
+        };
+        painter.add(shadow.as_shape(rect, rounding));
+        return;
+    }
+
+    let sigma = blur as f32 * 0.57735 + 0.5;
+    let total_alpha = color.3 as f32 / 255.0;
+
+    const STEPS: [(f32, f32); 5] = [
+        (1.5, 0.28),
+        (2.5, 0.28),
+        (3.7, 0.22),
+        (5.2, 0.14),
+        (7.0, 0.08),
+    ];
+
+    for (width_mul, weight) in STEPS {
+        let layer_alpha = (1.0 - (1.0 - total_alpha).powf(weight)) * 255.0;
+        let alpha_u8 = layer_alpha.round().clamp(0.0, 255.0) as u8;
+        if alpha_u8 == 0 {
+            continue;
+        }
+
+        let layer_color =
+            egui::Color32::from_rgba_unmultiplied(color.0, color.1, color.2, alpha_u8);
+
+        let shadow = Shadow {
+            offset: offset_vec,
+            blur: sigma * width_mul,
+            spread: 0.0,
+            color: layer_color,
+        };
+
+        painter.add(shadow.as_shape(rect, rounding));
+    }
+}
 
 fn resolve_vcanvas(objects: &[RenderObject], obj: &RenderObject) -> (i32, i32, i32, i32) {
     if let Some(rect_id) = obj.vcanvas_ref {
@@ -255,11 +904,7 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
                 title,
                 options,
                 Box::new(|cc| {
-                    let shader_lang = if cc.gl.is_some() {
-                        ShaderLanguage::Glsl
-                    } else {
-                        ShaderLanguage::Wgsl
-                    };
+                    let shader_lang = init_renderer(cc);
 
                     {
                         let mut state = ADAPTER_STATE.lock().unwrap();
@@ -279,6 +924,7 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
                 obj.text_segments.clear();
                 obj.clip_to = None;
                 obj.vcanvas_ref = None;
+                obj.ripples.clear();
             }
 
             state.captures.clear();
@@ -513,12 +1159,26 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
             AdapterResult::Void
         }
 
+        AdapterCommand::Ripple(id, params) => {
+            if let Some(obj) = state.objects.get_mut(id) {
+                if obj.alive && !obj.is_text {
+                    obj.ripples.push(ActiveRipple {
+                        params,
+                        elapsed_secs: 0.0,
+                        duration_secs: (params.duration_ms.max(1) as f32) / 1000.0,
+                    });
+                }
+            }
+            AdapterResult::Void
+        }
+
         AdapterCommand::Remove(id) => {
             if let Some(obj) = state.objects.get_mut(id) {
                 obj.alive = false;
                 obj.text_segments.clear();
                 obj.clip_to = None;
                 obj.vcanvas_ref = None;
+                obj.ripples.clear();
                 state.dirty = true;
             }
 
@@ -753,13 +1413,15 @@ impl FireworkEguiApp {
 
 impl eframe::App for FireworkEguiApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let screen_rect = ctx.input(|i| i.screen_rect());
+        let dt_seconds = ctx.input(|i| i.stable_dt);
+
         let (listener, viewport_event) = {
             let mut state = ADAPTER_STATE.lock().unwrap();
             state.ctx = Some(ctx.clone());
 
-            let rect = ctx.input(|i| i.screen_rect());
-            let w = rect.width().max(0.0) as u32;
-            let h = rect.height().max(0.0) as u32;
+            let w = screen_rect.width().max(0.0) as u32;
+            let h = screen_rect.height().max(0.0) as u32;
             let old = state.viewport;
             state.viewport = (w, h);
 
@@ -775,7 +1437,6 @@ impl eframe::App for FireworkEguiApp {
                 listener(AdapterEvent::Viewport(w, h));
             }
 
-            let dt_seconds = ctx.input(|i| i.stable_dt);
             let dt_ms = (dt_seconds * 1000.0).round() as u32;
             let safe_dt_ms = dt_ms.min(250);
 
@@ -792,7 +1453,7 @@ impl eframe::App for FireworkEguiApp {
 
         let mut objects_to_draw = Vec::new();
         let mut clip_rects = std::collections::HashMap::new();
-        {
+        let (bg, shader_lang) = {
             let mut state = ADAPTER_STATE.lock().unwrap();
             let st = &mut *state;
 
@@ -809,13 +1470,24 @@ impl eframe::App for FireworkEguiApp {
                 st.dirty = false;
             }
 
+            let ripple_dt = dt_seconds.min(0.25);
             for &i in &st.draw_order {
-                let obj = &st.objects[i];
+                {
+                    let obj_mut = &mut st.objects[i];
 
-                if !obj.alive {
-                    continue;
+                    if !obj_mut.alive {
+                        continue;
+                    }
+
+                    if !obj_mut.ripples.is_empty() {
+                        for r in &mut obj_mut.ripples {
+                            r.elapsed_secs += ripple_dt;
+                        }
+                        obj_mut.ripples.retain(|r| r.elapsed_secs < r.duration_secs);
+                    }
                 }
 
+                let obj = &st.objects[i];
                 let v = resolve_vcanvas(&st.objects, obj);
 
                 if obj.visible {
@@ -832,11 +1504,8 @@ impl eframe::App for FireworkEguiApp {
                     ),
                 );
             }
-        }
 
-        let bg = {
-            let state = ADAPTER_STATE.lock().unwrap();
-            state.background_color
+            (st.background_color, st.shader_lang)
         };
 
         let frame = if bg.3 > 0 {
@@ -846,6 +1515,8 @@ impl eframe::App for FireworkEguiApp {
         } else {
             egui::Frame::none()
         };
+
+        let mut wgpu_slot_counter = 0usize;
 
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             for obj in objects_to_draw {
@@ -943,68 +1614,22 @@ impl eframe::App for FireworkEguiApp {
                     let stroke = egui::Stroke::new(obj.border_width as f32, stroke_color);
 
                     current_painter.rect(rect, rounding, color, stroke);
+
+                    for ripple in &obj.ripples {
+                        draw_ripple(
+                            &current_painter,
+                            &obj,
+                            rect,
+                            screen_rect,
+                            ripple,
+                            shader_lang,
+                            &mut wgpu_slot_counter,
+                        );
+                    }
                 }
             }
         });
 
         ctx.request_repaint();
-    }
-}
-
-fn draw_gaussian_shadow(
-    painter: &egui::Painter,
-    rect: egui::Rect,
-    rounding: egui::Rounding,
-    offset: (i16, i16),
-    blur: u16,
-    color: (u8, u8, u8, u8),
-) {
-    let offset_vec = egui::vec2(offset.0 as f32, offset.1 as f32);
-
-    if blur == 0 {
-        let shadow_color =
-            egui::Color32::from_rgba_unmultiplied(color.0, color.1, color.2, color.3);
-        let shadow = Shadow {
-            offset: offset_vec,
-            blur: 0.0,
-            spread: 0.0,
-            color: shadow_color,
-        };
-        painter.add(shadow.as_shape(rect, rounding));
-        return;
-    }
-
-    // Формула из Skia: sigma = blurRadius * 0.57735 + 0.5
-    let sigma = blur as f32 * 0.57735 + 0.5;
-    let total_alpha = color.3 as f32 / 255.0;
-
-    // 5 линейных колец, аппроксимирующих гауссов спад 0.5 * (1 - erf(x / (sigma * sqrt(2))))
-    const STEPS: [(f32, f32); 5] = [
-        (1.5, 0.28),
-        (2.5, 0.28),
-        (3.7, 0.22),
-        (5.2, 0.14),
-        (7.0, 0.08),
-    ];
-
-    for (width_mul, weight) in STEPS {
-        // Учитываем альфа композитинг 1 - prod(1 - a_i) = total_alpha
-        let layer_alpha = (1.0 - (1.0 - total_alpha).powf(weight)) * 255.0;
-        let alpha_u8 = layer_alpha.round().clamp(0.0, 255.0) as u8;
-        if alpha_u8 == 0 {
-            continue;
-        }
-
-        let layer_color =
-            egui::Color32::from_rgba_unmultiplied(color.0, color.1, color.2, alpha_u8);
-
-        let shadow = Shadow {
-            offset: offset_vec,
-            blur: sigma * width_mul,
-            spread: 0.0,
-            color: layer_color,
-        };
-
-        painter.add(shadow.as_shape(rect, rounding));
     }
 }
