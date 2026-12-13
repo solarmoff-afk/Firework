@@ -242,6 +242,8 @@ impl CodegenVisitor<'_> {
                                     #tick_tokens
                                     false
                                 }
+
+                                fn __on_click(&self, _context: BuildContext) {}
                             }
                         };
 

@@ -133,6 +133,14 @@ impl CodeBuilder {
                                 if _fwrt_hit_object_id == _fwc_wb_1.__id() && firework_ui::tiny_matches!(_fwrt_phase, firework_ui::AdapterClickPhase::Ended) {
                                     let mut _fwc_cl = #closure_expr;
                                     _fwc_cl();
+
+                                    firework_ui::std_widgets::widget::Widget::__on_click(
+                                        &_fwc_wb_1,
+                                        firework_ui::BuildContext {
+                                            depth: _fwc_depth,
+                                            cycle: _fwc_event,
+                                        },
+                                    );
                                 }
                             }),
 

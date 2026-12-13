@@ -130,6 +130,12 @@ impl<K: Eq + PartialEq, T: Widget, const N: usize> DynList<K, T, N> {
 
         any
     }
+
+    pub fn __on_click(&self, context: BuildContext) {
+        for (_, item) in &self.current_items {
+            item.__on_click(context);
+        }
+    }
 }
 
 #[cfg(feature = "no-alloc")]
@@ -249,6 +255,14 @@ impl<K: Eq + PartialEq, T: Widget, const N: usize> DynList<K, T, N> {
             }
         }
     }
+
+    pub fn __on_click(&self, context: BuildContext) {
+        for i in 0..self.current_count {
+            if let Some((_, item)) = &self.current_items[i] {
+                item.__on_click(context);
+            }
+        }
+    }
 }
 
 impl<K: Eq + PartialEq, T: Widget, const N: usize> Widget for DynList<K, T, N> {
@@ -309,5 +323,9 @@ impl<K: Eq + PartialEq, T: Widget, const N: usize> Widget for DynList<K, T, N> {
 
     fn __tick(&mut self, delta: u32) -> bool {
         self.__tick(delta)
+    }
+
+    fn __on_click(&self, context: BuildContext) {
+        self.__on_click(context);
     }
 }

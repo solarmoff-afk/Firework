@@ -385,6 +385,11 @@ impl<T: Widget> Widget for LayoutState<T> {
         self.widget.__tick(delta)
     }
 
+    #[inline(always)]
+    fn __on_click(&self, context: BuildContext) {
+        self.widget.__on_click(context);
+    }
+
     fn is_layout_visible(&self) -> bool {
         self.is_visible
     }

@@ -161,4 +161,6 @@ impl Widget for DefaultTextSkin {
     fn __tick(&mut self, _delta: u32) -> bool {
         false
     }
+
+    fn __on_click(&self, _context: BuildContext) {}
 }

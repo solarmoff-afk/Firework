@@ -186,4 +186,6 @@ impl Widget for DefaultRectSkin {
     fn __tick(&mut self, _delta: u32) -> bool {
         false
     }
+
+    fn __on_click(&self, _context: BuildContext) {}
 }

@@ -31,6 +31,8 @@ pub trait Widget {
     fn is_layout_visible(&self) -> bool {
         true
     }
+
+    fn __on_click(&self, context: BuildContext);
 }
 
 /// Реализация Widget для &mut T, так как он нужен в safety режиме на этапе расчёта Z. &mut
@@ -75,5 +77,9 @@ impl<T: Widget + ?Sized> Widget for &mut T {
 
     fn is_layout_visible(&self) -> bool {
         (**self).is_layout_visible()
+    }
+
+    fn __on_click(&self, context: BuildContext) {
+        (**self).__on_click(context);
     }
 }
