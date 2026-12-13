@@ -292,5 +292,6 @@ pub fn network_adapter<'a>(cmd: AdapterCommand<'a>) -> AdapterResult {
         AdapterCommand::SetBackgroundColor(_) => todo!(),
         AdapterCommand::GetShaderLanguage => todo!(),
         AdapterCommand::GetViewport => todo!(),
+        AdapterCommand::Ripple(_, _) => todo!(),
     }
 }
