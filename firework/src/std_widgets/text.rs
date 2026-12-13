@@ -97,6 +97,21 @@ impl DefaultTextSkin {
             let _ = adapter_command(AdapterCommand::SetSize(self.handle, (w as i32, h as i32)));
         }
     }
+
+    pub fn align(self, align: i32) -> Self {
+        // Конвертация формата фреймворка в формат адаптера
+        let mode = if align < 0 {
+            0 // -1 и меньше (-2, -3, -4) это вправо
+        } else if align > 0 {
+            2 // 1 и больше (2, 3, 4) это вправо
+        } else {
+            1 // 0 это центр
+        };
+
+        let _ = adapter_command(AdapterCommand::SetTextAlign(self.handle, mode));
+        self.update_size();
+        self
+    }
 }
 
 impl Widget for DefaultTextSkin {

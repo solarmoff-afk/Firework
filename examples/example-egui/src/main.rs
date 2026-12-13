@@ -112,6 +112,30 @@ fn test_screen() {
         elevation: 8,
     }
 
+    let mut button_step = spark!(0i32);
+    let mut button_long = spark!(false);
+    button_long = (button_step % 2) == 1;
+
+    button! {
+        position: (100, 480),
+        width: 220,
+        padding: (16, 12),
+        color: (66, 133, 244),
+        text_color: (255, 255, 255),
+        rounded: 12,
+        text_align: 0,
+
+        text: if button_long {
+            "Длинный текст кнопки, который переносится на несколько строк"
+        } else {
+            "Нажми меня"
+        },
+
+        on_click: || {
+            button_step += 1;
+        },
+    }
+
     text! {
         text: "Firework",
         position: (x, 200),
