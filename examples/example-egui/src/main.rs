@@ -48,17 +48,6 @@ fn test_screen() {
         rounded: 16,
 
         on_touch: |e: TouchEvent| {
-            if e.is_began() {
-                firework_ui::adapter_command(firework_ui::AdapterCommand::Ripple(
-                    0,
-                    firework_ui::RippleParams {
-                        center: Some((e.x as i32, e.y as i32)),
-                        color: (255, 255, 255, 130),
-                        ..Default::default()
-                    },
-                ));
-            }
-
             if e.is_moved() {
                 button_position.0 = (e.x as i32) - 50;
                 button_position.1 = (e.y as i32) - 50;
@@ -133,6 +122,46 @@ fn test_screen() {
 
         on_click: || {
             button_step += 1;
+        },
+    }
+
+    // Колонка материал кнопок
+    mbutton! {
+        position: (480, 20),
+        width: 180,
+        text: "Filled",
+        on_click: || {
+            println!("Filled clicked");
+        },
+    }
+
+    mbutton! {
+        position: (480, 80),
+        width: 180,
+        elevated: true,
+        text: "Elevated",
+        on_click: || {
+            println!("Elevated clicked");
+        },
+    }
+
+    mbutton! {
+        position: (480, 140),
+        width: 180,
+        outline: true,
+        text: "Outline",
+        on_click: || {
+            println!("Outline clicked");
+        },
+    }
+
+    mbutton! {
+        position: (480, 200),
+        width: 180,
+        background: false,
+        text: "Text",
+        on_click: || {
+            println!("Text clicked");
         },
     }
 

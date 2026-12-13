@@ -9,6 +9,7 @@ use super::super::*;
 use crate::CompileType;
 use crate::compiler::CodegenVisitor;
 use crate::compiler::codegen::ir::SpecialWidget;
+use crate::compiler::common::widget_kind::is_ui_widget;
 
 impl CodeBuilder {
     #[cfg_attr(feature = "trace", tracing::instrument(skip_all, fields(span = ?span)))]
@@ -169,23 +170,29 @@ impl CodeBuilder {
                     }
                 }
 
-                widget_reactive.extend(quote_spanned! (span => {
-                    if firework_ui::tiny_matches!(_fwc_event, firework_ui::LifeCycle::Event) {
-                        if let firework_ui::CurrentEvent::Touch {
-                            hit_object_id: Some(_fwrt_hit_object_id),
-                            phase: _fwrt_phase,
-                            x: _fwrt_x,
-                            y: _fwrt_y,
-                        } = firework_ui::take_current_event() {
-                            if firework_ui::tiny_matches!(_fwrt_phase, firework_ui::AdapterClickPhase::Began) {
-                                firework_ui::std_widgets::widget::Widget::__on_click(
-                                    &_fwc_wb_1,
-                                    (_fwrt_x, _fwrt_y),
-                                );
+                // Если это виджет который имеет визуальное отображение, то при клике на него
+                // нужно вызывать __on_click из трейта Widget. Метод используется (в момент
+                // написания комментария) для материальных виджетов чтобы придать им логику
+                // (например, ripple для mbutton) и не создавать компоненты
+                if is_ui_widget(&description.widget_type) {
+                    widget_reactive.extend(quote_spanned! (span => {
+                        if firework_ui::tiny_matches!(_fwc_event, firework_ui::LifeCycle::Event) {
+                            if let firework_ui::CurrentEvent::Touch {
+                                hit_object_id: Some(_fwrt_hit_object_id),
+                                phase: _fwrt_phase,
+                                x: _fwrt_x,
+                                y: _fwrt_y,
+                            } = firework_ui::take_current_event() {
+                                if firework_ui::tiny_matches!(_fwrt_phase, firework_ui::AdapterClickPhase::Began) && _fwrt_hit_object_id == _fwc_wb_1.__id() {
+                                    firework_ui::std_widgets::widget::Widget::__on_click(
+                                        &_fwc_wb_1,
+                                        (_fwrt_x, _fwrt_y),
+                                    );
+                                }
                             }
                         }
-                    }
-                }));
+                    }));
+                }
 
                 // Название метода берётся из названия поля
                 let method_ident = format_ident!("{}", name);

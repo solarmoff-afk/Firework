@@ -378,6 +378,10 @@ impl DefaultButtonSkin {
 
         let _ = adapter_command(AdapterCommand::SetPosition(self.text, (text_x, text_y)));
     }
+
+    pub fn __get_position(&self) -> (i32, i32) {
+        self.pos
+    }
 }
 
 impl Widget for DefaultButtonSkin {
