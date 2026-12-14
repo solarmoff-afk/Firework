@@ -161,8 +161,11 @@ pub(crate) fn draw_ripple(
 
 pub(crate) fn init_renderer(cc: &eframe::CreationContext<'_>) -> ShaderLanguage {
     #[cfg(any(not(feature = "wgpu"), feature = "glow"))]
-    if cc.gl.is_some() {
-        return ShaderLanguage::Glsl;
+    if let Some(gl) = &cc.gl {
+        if glsl::try_init_gl(gl) {
+            return ShaderLanguage::Glsl;
+        }
+        return ShaderLanguage::Software;
     }
 
     #[cfg(feature = "wgpu")]

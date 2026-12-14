@@ -11,3 +11,6 @@ mod render;
 mod state;
 
 pub use commands::egui_adapter;
+
+#[cfg(target_os = "android")]
+pub use state::set_android_app;

@@ -128,6 +128,9 @@ pub(crate) struct AdapterState {
     pub captures: Vec<(u16, usize)>,
 
     pub background_color: (u8, u8, u8, u8),
+
+    #[cfg(target_os = "android")]
+    pub android_app: Option<android_activity::AndroidApp>,
 }
 
 impl AdapterState {
@@ -145,6 +148,9 @@ impl AdapterState {
             capture_armed: false,
             captures: Vec::new(),
             background_color: (0, 0, 0, 0),
+
+            #[cfg(target_os = "android")]
+            android_app: None,
         }
     }
 
@@ -205,3 +211,8 @@ impl AdapterState {
 }
 
 pub(crate) static ADAPTER_STATE: Mutex<AdapterState> = Mutex::new(AdapterState::new());
+
+#[cfg(target_os = "android")]
+pub fn set_android_app(app: android_activity::AndroidApp) {
+    ADAPTER_STATE.lock().unwrap().android_app = Some(app);
+}

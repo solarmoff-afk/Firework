@@ -31,41 +31,84 @@ struct RippleGlRenderer {
     u_rotation3: Option<glow::UniformLocation>,
 }
 
-static RIPPLE_GL: Mutex<Option<RippleGlRenderer>> = Mutex::new(None);
+enum GlState {
+    Uninit,
+    Ready(RippleGlRenderer),
+    Failed,
+}
+
+static RIPPLE_GL: Mutex<GlState> = Mutex::new(GlState::Uninit);
+
+#[cfg(target_os = "android")]
+fn prepare_shader_src(src: &str, is_fragment: bool) -> String {
+    let body: String = src
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("#version"))
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    if is_fragment && !body.contains("precision ") {
+        format!("#version 300 es\nprecision highp float;\n{body}")
+    } else {
+        format!("#version 300 es\n{body}")
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn prepare_shader_src(src: &str, _is_fragment: bool) -> &str {
+    src
+}
 
 impl RippleGlRenderer {
-    unsafe fn compile_shader(gl: &glow::Context, ty: u32, src: &str) -> glow::Shader {
+    unsafe fn compile_shader(
+        gl: &glow::Context,
+        ty: u32,
+        src: &str,
+    ) -> Result<glow::Shader, String> {
         unsafe {
-            let shader = gl.create_shader(ty).expect("create_shader");
+            let shader = gl
+                .create_shader(ty)
+                .map_err(|e| format!("create_shader: {e}"))?;
             gl.shader_source(shader, src);
             gl.compile_shader(shader);
             if !gl.get_shader_compile_status(shader) {
-                panic!(
-                    "Ripple shader compile error: {}",
-                    gl.get_shader_info_log(shader)
-                );
+                let log = gl.get_shader_info_log(shader);
+                gl.delete_shader(shader);
+                return Err(format!("Ripple shader compile error: {log}"));
             }
-            shader
+            Ok(shader)
         }
     }
 
-    unsafe fn new(gl: &glow::Context) -> Self {
+    unsafe fn try_new(gl: &glow::Context) -> Result<Self, String> {
         unsafe {
-            let vs = Self::compile_shader(gl, glow::VERTEX_SHADER, RIPPLE_VERT_SHADER);
-            let fs = Self::compile_shader(gl, glow::FRAGMENT_SHADER, RIPPLE_FRAG_SHADER);
-            let program = gl.create_program().expect("create_program");
+            let vert_src = prepare_shader_src(RIPPLE_VERT_SHADER, false);
+            let frag_src = prepare_shader_src(RIPPLE_FRAG_SHADER, true);
+
+            let vs = Self::compile_shader(gl, glow::VERTEX_SHADER, &vert_src)?;
+            let fs = match Self::compile_shader(gl, glow::FRAGMENT_SHADER, &frag_src) {
+                Ok(fs) => fs,
+                Err(e) => {
+                    gl.delete_shader(vs);
+                    return Err(e);
+                }
+            };
+
+            let program = gl
+                .create_program()
+                .map_err(|e| format!("create_program: {e}"))?;
             gl.attach_shader(program, vs);
             gl.attach_shader(program, fs);
             gl.bind_attrib_location(program, 0, "a_unit");
             gl.link_program(program);
-            if !gl.get_program_link_status(program) {
-                panic!(
-                    "Ripple shader link error: {}",
-                    gl.get_program_info_log(program)
-                );
-            }
             gl.delete_shader(vs);
             gl.delete_shader(fs);
+
+            if !gl.get_program_link_status(program) {
+                let log = gl.get_program_info_log(program);
+                gl.delete_program(program);
+                return Err(format!("Ripple shader link error: {log}"));
+            }
 
             let quad: [f32; 8] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
             let mut quad_bytes = [0u8; 32];
@@ -73,8 +116,12 @@ impl RippleGlRenderer {
                 quad_bytes[i * 4..(i + 1) * 4].copy_from_slice(&v.to_ne_bytes());
             }
 
-            let vao = gl.create_vertex_array().expect("create_vertex_array");
-            let vbo = gl.create_buffer().expect("create_buffer");
+            let vao = gl
+                .create_vertex_array()
+                .map_err(|e| format!("create_vertex_array: {e}"))?;
+            let vbo = gl
+                .create_buffer()
+                .map_err(|e| format!("create_buffer: {e}"))?;
 
             gl.bind_vertex_array(Some(vao));
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
@@ -84,7 +131,7 @@ impl RippleGlRenderer {
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
             gl.bind_vertex_array(None);
 
-            Self {
+            Ok(Self {
                 u_rect_ndc: gl.get_uniform_location(program, "u_rect_ndc"),
                 u_rect_size: gl.get_uniform_location(program, "u_rect_size"),
                 u_rounding: gl.get_uniform_location(program, "u_rounding"),
@@ -103,7 +150,28 @@ impl RippleGlRenderer {
                 u_rotation3: gl.get_uniform_location(program, "u_rotation3"),
                 program,
                 vao,
-            }
+            })
+        }
+    }
+}
+
+pub(super) fn try_init_gl(gl: &glow::Context) -> bool {
+    let mut guard = RIPPLE_GL.lock().unwrap();
+    match &*guard {
+        GlState::Ready(_) => return true,
+        GlState::Failed => return false,
+        GlState::Uninit => {}
+    }
+
+    match unsafe { RippleGlRenderer::try_new(gl) } {
+        Ok(renderer) => {
+            *guard = GlState::Ready(renderer);
+            true
+        }
+        Err(err) => {
+            eprintln!("[firework_egui] GLSL ripple disabled, falling back to software: {err}");
+            *guard = GlState::Failed;
+            false
         }
     }
 }
@@ -112,7 +180,20 @@ pub(super) fn add_callback(painter: &egui::Painter, rect: egui::Rect, u: RippleU
     let cb = egui_glow::CallbackFn::new(move |_info, gl_painter| {
         let gl = gl_painter.gl();
         let mut guard = RIPPLE_GL.lock().unwrap();
-        let renderer = guard.get_or_insert_with(|| unsafe { RippleGlRenderer::new(gl) });
+
+        if matches!(*guard, GlState::Uninit) {
+            match unsafe { RippleGlRenderer::try_new(gl) } {
+                Ok(renderer) => *guard = GlState::Ready(renderer),
+                Err(err) => {
+                    eprintln!("[firework_egui] {err}");
+                    *guard = GlState::Failed;
+                }
+            }
+        }
+
+        let GlState::Ready(renderer) = &*guard else {
+            return;
+        };
 
         unsafe {
             gl.disable(glow::DEPTH_TEST);

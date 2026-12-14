@@ -20,13 +20,24 @@ pub fn egui_adapter(cmd: AdapterCommand<'_>) -> AdapterResult {
             listener,
         } => {
             state.listener = Some(listener);
+            #[cfg(target_os = "android")]
+            let android_app = state.android_app.take();
             drop(state);
 
-            let options = eframe::NativeOptions {
+            #[allow(unused_mut)]
+            let mut options = eframe::NativeOptions {
                 viewport: egui::ViewportBuilder::default()
                     .with_inner_size([width as f32, height as f32]),
                 ..Default::default()
             };
+
+            #[cfg(target_os = "android")]
+            if let Some(app) = android_app {
+                use winit::platform::android::EventLoopBuilderExtAndroid;
+                options.event_loop_builder = Some(Box::new(move |builder| {
+                    builder.with_android_app(app);
+                }));
+            }
 
             let _ = eframe::run_native(
                 title,
