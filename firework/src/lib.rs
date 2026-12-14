@@ -24,6 +24,7 @@ pub use runtime_errors::RENDER_ADAPTER_MISSING_ERROR;
 
 pub use std_widgets::DefaultRectSkin;
 pub use std_widgets::button::DefaultButtonSkin;
+pub use std_widgets::material::badge::MaterialBadge;
 pub use std_widgets::material::button::MaterialButton;
 pub use std_widgets::material::card::MaterialCard;
 pub use std_widgets::material::fab::MaterialFab;

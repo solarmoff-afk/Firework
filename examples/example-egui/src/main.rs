@@ -94,6 +94,11 @@ fn test_screen() {
         }
     }
 
+    mbadge! {
+        position: (390, 8),
+        text: "9+",
+    }
+
     mcard! {
         position: (100, 330),
         size: (220, 120),
