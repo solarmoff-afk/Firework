@@ -26,6 +26,7 @@ pub use std_widgets::DefaultRectSkin;
 pub use std_widgets::button::DefaultButtonSkin;
 pub use std_widgets::material::button::MaterialButton;
 pub use std_widgets::material::card::MaterialCard;
+pub use std_widgets::material::fab::MaterialFab;
 pub use std_widgets::material::shadow::MaterialShadow;
 pub use std_widgets::material::slider::MaterialSlider;
 pub use std_widgets::material::switch::MaterialSwitch;

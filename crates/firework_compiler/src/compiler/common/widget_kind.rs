@@ -14,6 +14,7 @@ pub fn is_widget(name: &str) -> bool {
     name == "mbutton"   ||
     name == "mswitch"   ||
     name == "mslider"   ||
+    name == "mfab"      ||
 
     // Функциональные виджеты, они не имеют набора рендер примитивов (скина) и
     // нужны для выполнения логики с синтаксисом DSL виджет
@@ -37,6 +38,7 @@ pub fn is_ui_widget(name: &str) -> bool {
         || name == "mbutton"
         || name == "mswitch"
         || name == "mslider"
+        || name == "mfab"
 }
 
 /// Эта функция определяет явлется ли макрос лайаутом, лайаут это контейнер который

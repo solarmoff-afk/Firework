@@ -198,6 +198,15 @@ fn test_screen() {
         font_size: 18,
     }
 
+    // FAB
+    mfab! {
+        position: (440, 500),
+        text: "+",
+        on_click: || {
+            println!("FAB clicked");
+        },
+    }
+
     text! {
         text: "Firework",
         position: (x, 200),

@@ -232,6 +232,7 @@ pub fn map_skin(widget_name: &str) -> Option<String> {
         "mbutton" => Some("firework_ui::MaterialButton".to_string()),
         "mswitch" => Some("firework_ui::MaterialSwitch".to_string()),
         "mslider" => Some("firework_ui::MaterialSlider".to_string()),
+        "mfab" => Some("firework_ui::MaterialFab".to_string()),
 
         // Не имеет скина так как явлется функциональным виджетом
         _ => None,
