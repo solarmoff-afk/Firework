@@ -13,6 +13,7 @@ pub fn is_widget(name: &str) -> bool {
     name == "mshadow"   ||
     name == "mbutton"   ||
     name == "mswitch"   ||
+    name == "mslider"   ||
 
     // Функциональные виджеты, они не имеют набора рендер примитивов (скина) и
     // нужны для выполнения логики с синтаксисом DSL виджет
@@ -29,10 +30,13 @@ pub fn is_ui_widget(name: &str) -> bool {
         || name == "button"
         || name == "app_bar"
         || name == "component"
+
+        // Material Design
         || name == "mshadow"
         || name == "mcard"
         || name == "mbutton"
         || name == "mswitch"
+        || name == "mslider"
 }
 
 /// Эта функция определяет явлется ли макрос лайаутом, лайаут это контейнер который

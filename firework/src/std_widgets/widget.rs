@@ -1,8 +1,8 @@
 // Часть проекта Firework с открытым исходным кодом.
 // Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
 
-use crate::BuildContext;
 use crate::layout::{Constraints, Size};
+use crate::{AdapterClickPhase, BuildContext};
 
 /// Трейт который должны реализовать все скины для поддержки видимости в списках. Он
 /// гарантирует наличие метода visible
@@ -33,6 +33,8 @@ pub trait Widget {
     }
 
     fn __on_click(&self, context: (u32, u32));
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase);
 }
 
 /// Реализация Widget для &mut T, так как он нужен в safety режиме на этапе расчёта Z. &mut
@@ -81,5 +83,9 @@ impl<T: Widget + ?Sized> Widget for &mut T {
 
     fn __on_click(&self, context: (u32, u32)) {
         (**self).__on_click(context);
+    }
+
+    fn __on_touch(&self, position: (u32, u32), phase: AdapterClickPhase) {
+        (**self).__on_touch(position, phase);
     }
 }

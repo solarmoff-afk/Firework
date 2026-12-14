@@ -113,6 +113,15 @@ impl<'ast> Analyzer {
                     "output" => timer_output = true,
                     "on_timeout" => timer_on_timeout = true,
 
+                    "on_slide" => {
+                        if let Some(component_name) = &self.context.now_component.0
+                            && let Some(component) =
+                                self.context.ir.component_structs.get_mut(component_name)
+                        {
+                            component.events.on_slide = true;
+                        }
+                    }
+
                     _ => {}
                 }
 
@@ -241,6 +250,11 @@ impl<'ast> Analyzer {
                     spark: timer_spark,
                 });
                 self.context.timer_counter += 1;
+            }
+
+            // Слайдеры
+            if name == "mslider" {
+                special = SpecialWidget::Slider;
             }
 
             // Если это вставка компонента в экран или другой компонент мы должны найти target

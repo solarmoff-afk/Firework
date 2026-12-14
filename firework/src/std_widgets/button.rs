@@ -3,6 +3,7 @@
 
 use firework_adapter::{AdapterCommand, AdapterResult};
 
+use crate::AdapterClickPhase;
 use crate::layout::{Constraints, IntoPadding, Size};
 use crate::std_widgets::widget::Widget;
 use crate::{BuildContext, IntoCornerRadius, IntoSise, TOUCH_HIT_GROUP, adapter_command};
@@ -430,4 +431,6 @@ impl Widget for DefaultButtonSkin {
     }
 
     fn __on_click(&self, _context: (u32, u32)) {}
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase) {}
 }

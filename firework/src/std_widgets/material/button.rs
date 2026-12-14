@@ -4,6 +4,7 @@
 use firework_adapter::{AdapterCommand, RippleParams};
 
 use super::shadow::MaterialShadow;
+use crate::AdapterClickPhase;
 use crate::layout::{Constraints, IntoPadding, Size};
 use crate::std_widgets::button::DefaultButtonSkin;
 use crate::std_widgets::widget::Widget;
@@ -371,4 +372,6 @@ impl Widget for MaterialButton {
             },
         ));
     }
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase) {}
 }

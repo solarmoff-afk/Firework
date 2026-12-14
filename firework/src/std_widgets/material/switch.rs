@@ -3,6 +3,7 @@
 
 use firework_adapter::{AdapterCommand, AdapterResult, RippleParams};
 
+use crate::AdapterClickPhase;
 use crate::easing::{in_back, out_back, out_quad};
 use crate::layout::{Constraints, Size};
 use crate::std_widgets::widget::Widget;
@@ -78,7 +79,7 @@ impl MaterialSwitch {
             ),
         ));
 
-        let mut instance = Self {
+        let instance = Self {
             track_handle,
             thumb_handle,
             position: (0, 0),
@@ -402,6 +403,8 @@ impl Widget for MaterialSwitch {
             },
         ));
     }
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase) {}
 }
 
 #[inline]

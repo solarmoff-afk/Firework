@@ -27,6 +27,7 @@ pub use std_widgets::button::DefaultButtonSkin;
 pub use std_widgets::material::button::MaterialButton;
 pub use std_widgets::material::card::MaterialCard;
 pub use std_widgets::material::shadow::MaterialShadow;
+pub use std_widgets::material::slider::MaterialSlider;
 pub use std_widgets::material::switch::MaterialSwitch;
 pub use std_widgets::surface::DefaultSkinSurface;
 pub use std_widgets::text::DefaultTextSkin;
@@ -147,6 +148,11 @@ pub enum CurrentEvent {
     Viewport {
         width: u32,
         height: u32,
+    },
+
+    Slide {
+        slider_id: usize,
+        value: i32,
     },
 }
 

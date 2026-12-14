@@ -244,6 +244,8 @@ impl CodegenVisitor<'_> {
                                 }
 
                                 fn __on_click(&self, _context: (u32, u32)) {}
+
+                                fn __on_touch(&self, _position: (u32, u32), _phase: firework_ui::AdapterClickPhase) {}
                             }
                         };
 

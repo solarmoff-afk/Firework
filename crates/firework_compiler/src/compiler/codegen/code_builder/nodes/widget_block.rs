@@ -131,7 +131,11 @@ impl CodeBuilder {
 
                         let event_call = match name.as_str() {
                             "on_click" => quote_spanned! (span => {
-                                if _fwrt_hit_object_id == _fwc_wb_1.__id() && firework_ui::tiny_matches!(_fwrt_phase, firework_ui::AdapterClickPhase::Ended) {
+                                if  _fwrt_hit_object_id == _fwc_wb_1.__id()
+                                    && firework_ui::tiny_matches!(
+                                        _fwrt_phase,
+                                        firework_ui::AdapterClickPhase::Ended
+                                ) {
                                     let mut _fwc_cl = #closure_expr;
                                     _fwc_cl();
                                 }
@@ -150,7 +154,24 @@ impl CodeBuilder {
                                 }
                             }),
 
-                            &_ => todo!(),
+                            &_ => quote! {},
+                        };
+
+                        // Альтернативный ивент, не связанный с кликом
+                        let alt_event_call = match name.as_str() {
+                            "on_slide" => quote_spanned! (span => {
+                                if let firework_ui::CurrentEvent::Slide {
+                                    slider_id: _fwrt_slider_id,
+                                    value: _fwrt_slide_value,
+                                } = firework_ui::take_current_event() {
+                                    if _fwrt_slider_id == _fwc_wb_1.__id() {
+                                        let mut _fwc_cl = #closure_expr;
+                                        _fwc_cl(_fwrt_slide_value);
+                                    }
+                                }
+                            }),
+
+                            &_ => quote! {},
                         };
 
                         widget_reactive.extend(quote_spanned! (span => {
@@ -163,6 +184,8 @@ impl CodeBuilder {
                                 } = firework_ui::take_current_event() {
                                     #event_call
                                 }
+
+                                #alt_event_call
                             }
                         }));
 
@@ -187,6 +210,25 @@ impl CodeBuilder {
                                     firework_ui::std_widgets::widget::Widget::__on_click(
                                         &_fwc_wb_1,
                                         (_fwrt_x, _fwrt_y),
+                                    );
+                                }
+                            }
+                        }
+                    }));
+
+                    widget_reactive.extend(quote_spanned! (span => {
+                        if firework_ui::tiny_matches!(_fwc_event, firework_ui::LifeCycle::Event) {
+                            if let firework_ui::CurrentEvent::Touch {
+                                hit_object_id: Some(_fwrt_hit_object_id),
+                                phase: _fwrt_phase,
+                                x: _fwrt_x,
+                                y: _fwrt_y,
+                            } = firework_ui::take_current_event() {
+                                if _fwrt_hit_object_id == _fwc_wb_1.__id() {
+                                    firework_ui::std_widgets::widget::Widget::__on_touch(
+                                        _fwc_wb_1,
+                                        (_fwrt_x, _fwrt_y),
+                                        _fwrt_phase,
                                     );
                                 }
                             }
@@ -785,5 +827,5 @@ fn need_skip_props(props: &str) -> bool {
 }
 
 fn is_event(props: &str) -> bool {
-    props == "on_click" || props == "on_touch"
+    props == "on_click" || props == "on_touch" || props == "on_slide"
 }

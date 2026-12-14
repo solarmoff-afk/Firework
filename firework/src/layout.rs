@@ -1,6 +1,7 @@
 // Часть проекта Firework с открытым исходным кодом.
 // Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
 
+use crate::AdapterClickPhase;
 use crate::BuildContext;
 use crate::std_widgets::widget::Widget;
 use core::ops::{Deref, DerefMut};
@@ -388,6 +389,11 @@ impl<T: Widget> Widget for LayoutState<T> {
     #[inline(always)]
     fn __on_click(&self, context: (u32, u32)) {
         self.widget.__on_click(context);
+    }
+
+    #[inline(always)]
+    fn __on_touch(&self, position: (u32, u32), phase: AdapterClickPhase) {
+        self.widget.__on_touch(position, phase);
     }
 
     fn is_layout_visible(&self) -> bool {

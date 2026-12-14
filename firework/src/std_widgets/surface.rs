@@ -4,6 +4,7 @@
 use crate::std_widgets::widget::Widget;
 use firework_adapter::AdapterCommand;
 
+use crate::AdapterClickPhase;
 use crate::adapter_command;
 use crate::layout::{Constraints, Size};
 
@@ -53,4 +54,6 @@ impl Widget for DefaultSkinSurface {
     }
 
     fn __on_click(&self, _context: (u32, u32)) {}
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase) {}
 }

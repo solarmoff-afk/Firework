@@ -188,13 +188,22 @@ impl CodegenVisitor<'_> {
             self.flash(_context);
         };
 
-        let on_click_tokens = if declaration.events.on_click {
+        let on_touch_tokens = if declaration.events.on_click
+            || declaration.events.on_touch
+            || declaration.events.on_slide
+        {
             &flash_tokens
         } else {
             &null_tokens
         };
 
         let on_timeout_tokens = if declaration.events.on_timeout {
+            &flash_tokens
+        } else {
+            &null_tokens
+        };
+
+        let on_slide_tokens = if declaration.events.on_slide {
             &flash_tokens
         } else {
             &null_tokens
@@ -208,10 +217,13 @@ impl CodegenVisitor<'_> {
                         phase,
                         ..
                     } => {
-                        #on_click_tokens
+                        #on_touch_tokens
                     }
                     firework_ui::CurrentEvent::Timeout { .. } => {
                         #on_timeout_tokens
+                    }
+                    firework_ui::CurrentEvent::Slide { .. } => {
+                        #on_slide_tokens
                     }
                     _ => {}
                 }

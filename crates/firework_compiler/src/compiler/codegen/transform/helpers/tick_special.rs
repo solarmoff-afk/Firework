@@ -12,17 +12,32 @@ impl CodegenVisitor<'_> {
     pub fn gen_tick_resolver(&self, description: &WidgetDescription) -> TokenStream {
         let mut resolver = quote! {};
 
-        if let SpecialWidget::Timer(_timer) = &description.special {
-            resolver = quote! {
-                if _fwc_wb_2 {
-                    let _fwc_wb_3 = _fwc_element.id.get();
+        match &description.special {
+            SpecialWidget::Timer(_timer) => {
+                resolver = quote! {
+                    if _fwc_wb_2 {
+                        let _fwc_wb_3 = _fwc_element.id.get();
 
-                    firework_ui::dispatch_event(firework_ui::CurrentEvent::Timeout {
-                        timer_id: _fwc_wb_3.0,
-                        depth: _fwc_wb_3.1,
-                    });
-                }
-            };
+                        firework_ui::dispatch_event(firework_ui::CurrentEvent::Timeout {
+                            timer_id: _fwc_wb_3.0,
+                            depth: _fwc_wb_3.1,
+                        });
+                    }
+                };
+            }
+
+            SpecialWidget::Slider => {
+                resolver = quote! {
+                    if _fwc_wb_2 {
+                        firework_ui::dispatch_event(firework_ui::CurrentEvent::Slide {
+                            slider_id: _fwc_element.__id(),
+                            value: _fwc_element.current_value(),
+                        });
+                    }
+                };
+            }
+
+            SpecialWidget::None => {}
         }
 
         resolver

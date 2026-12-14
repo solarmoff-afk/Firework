@@ -2,6 +2,7 @@
 // Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
 
 use super::shadow::MaterialShadow;
+use crate::AdapterClickPhase;
 use crate::layout::{Constraints, Size};
 use crate::std_widgets::DefaultRectSkin;
 use crate::std_widgets::widget::Widget;
@@ -146,4 +147,6 @@ impl Widget for MaterialCard {
     }
 
     fn __on_click(&self, _context: (u32, u32)) {}
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase) {}
 }

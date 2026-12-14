@@ -66,6 +66,7 @@ pub struct WidgetDescription {
 pub enum SpecialWidget {
     None,
     Timer(TimerWidget),
+    Slider,
 }
 
 /// Таймер это функциональный виджет, который выполняет какое-то действие спустя указанное

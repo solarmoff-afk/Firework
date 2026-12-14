@@ -176,6 +176,28 @@ fn test_screen() {
         },
     }
 
+    // Слайдер
+    let mut slider_value = spark!(40i32);
+
+    mslider! {
+        position: (440, 332),
+        width: 220,
+        minimum: 0,
+        maximum: 100,
+        value: slider_value,
+        steps: None,
+        on_slide: |progress| {
+            slider_value = progress;
+        },
+    }
+
+    text! {
+        text: format!("Slider: {}", slider_value),
+        position: (440, 384),
+        color: (40, 40, 40),
+        font_size: 18,
+    }
+
     text! {
         text: "Firework",
         position: (x, 200),

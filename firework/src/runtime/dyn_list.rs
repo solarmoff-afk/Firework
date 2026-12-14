@@ -3,6 +3,7 @@
 
 use core::mem;
 
+use crate::AdapterClickPhase;
 use crate::BuildContext;
 use crate::std_widgets::widget::Widget;
 
@@ -136,6 +137,12 @@ impl<K: Eq + PartialEq, T: Widget, const N: usize> DynList<K, T, N> {
             item.__on_click(context);
         }
     }
+
+    pub fn __on_touch(&self, position: (u32, u32), phase: AdapterClickPhase) {
+        for (_, item) in &self.current_items {
+            item.__on_touch(position, phase);
+        }
+    }
 }
 
 #[cfg(feature = "no-alloc")]
@@ -263,6 +270,14 @@ impl<K: Eq + PartialEq, T: Widget, const N: usize> DynList<K, T, N> {
             }
         }
     }
+
+    pub fn __on_touch(&self, position: (u32, u32), phase: AdapterClickPhase) {
+        for i in 0..self.current_count {
+            if let Some((_, item)) = &self.current_items[i] {
+                item.__on_touch(position, phase);
+            }
+        }
+    }
 }
 
 impl<K: Eq + PartialEq, T: Widget, const N: usize> Widget for DynList<K, T, N> {
@@ -327,5 +342,9 @@ impl<K: Eq + PartialEq, T: Widget, const N: usize> Widget for DynList<K, T, N> {
 
     fn __on_click(&self, context: (u32, u32)) {
         self.__on_click(context);
+    }
+
+    fn __on_touch(&self, position: (u32, u32), phase: AdapterClickPhase) {
+        self.__on_touch(position, phase);
     }
 }

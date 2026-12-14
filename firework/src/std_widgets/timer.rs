@@ -3,6 +3,7 @@
 
 use super::widget::Widget;
 
+use crate::AdapterClickPhase;
 use crate::BuildContext;
 use crate::layout::{Constraints, Size};
 
@@ -120,4 +121,6 @@ impl<T> Widget for Timer<T> {
     }
 
     fn __on_click(&self, _context: (u32, u32)) {}
+
+    fn __on_touch(&self, _position: (u32, u32), _phase: AdapterClickPhase) {}
 }
