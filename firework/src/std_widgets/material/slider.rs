@@ -20,6 +20,12 @@ const THUMB_PRESSED_WIDTH: i32 = 2;
 const THUMB_RESTING_RADIUS: u16 = 2;
 const THUMB_PRESSED_RADIUS: u16 = 1;
 
+// Точка индикатор справа слайдера
+// [ - - - | - - - - - . - ]
+const STOP_INDICATOR_SIZE: i32 = 4;
+const STOP_INDICATOR_RADIUS: u16 = 2;
+const STOP_INDICATOR_CENTER_INSET: i32 = 8;
+
 const DEFAULT_SLIDER_WIDTH: u16 = 200;
 const DEFAULT_MINIMUM_VALUE: i32 = 0;
 const DEFAULT_MAXIMUM_VALUE: i32 = 100;
@@ -38,6 +44,7 @@ pub struct MaterialSlider {
     hit_handle: usize,
     active_track_handle: usize,
     inactive_track_handle: usize,
+    stop_indicator_handle: usize,
     thumb_handle: usize,
     position: (i32, i32),
     minimum_value: i32,
@@ -69,6 +76,16 @@ impl MaterialSlider {
         let inactive_track_handle = match adapter_command(AdapterCommand::NewRect { layout }) {
             AdapterResult::Handle(handle) => handle,
             _ => {
+                let _ = adapter_command(AdapterCommand::Remove(active_track_handle));
+                let _ = adapter_command(AdapterCommand::Remove(hit_handle));
+                return None;
+            }
+        };
+
+        let stop_indicator_handle = match adapter_command(AdapterCommand::NewRect { layout }) {
+            AdapterResult::Handle(handle) => handle,
+            _ => {
+                let _ = adapter_command(AdapterCommand::Remove(inactive_track_handle));
                 let _ = adapter_command(AdapterCommand::Remove(active_track_handle));
                 let _ = adapter_command(AdapterCommand::Remove(hit_handle));
                 return None;
@@ -111,10 +128,25 @@ impl MaterialSlider {
             ),
         ));
 
+        let _ = adapter_command(AdapterCommand::SetSize(
+            stop_indicator_handle,
+            (STOP_INDICATOR_SIZE, STOP_INDICATOR_SIZE),
+        ));
+        let _ = adapter_command(AdapterCommand::SetCornerRadius(
+            stop_indicator_handle,
+            (
+                STOP_INDICATOR_RADIUS,
+                STOP_INDICATOR_RADIUS,
+                STOP_INDICATOR_RADIUS,
+                STOP_INDICATOR_RADIUS,
+            ),
+        ));
+
         let instance = Self {
             hit_handle,
             active_track_handle,
             inactive_track_handle,
+            stop_indicator_handle,
             thumb_handle,
             position: (0, 0),
             minimum_value: DEFAULT_MINIMUM_VALUE,
@@ -311,6 +343,7 @@ impl MaterialSlider {
                 255,
             ),
         ));
+
         let _ = adapter_command(AdapterCommand::SetColor(
             self.inactive_track_handle,
             (
@@ -320,12 +353,23 @@ impl MaterialSlider {
                 255,
             ),
         ));
+
         let _ = adapter_command(AdapterCommand::SetColor(
             self.thumb_handle,
             (
                 self.thumb_color[0],
                 self.thumb_color[1],
                 self.thumb_color[2],
+                255,
+            ),
+        ));
+
+        let _ = adapter_command(AdapterCommand::SetColor(
+            self.stop_indicator_handle,
+            (
+                self.active_color[0],
+                self.active_color[1],
+                self.active_color[2],
                 255,
             ),
         ));
@@ -415,6 +459,23 @@ impl MaterialSlider {
                 false,
             ));
         }
+
+        let stop_indicator_left =
+            self.position.0 + total_width - STOP_INDICATOR_CENTER_INSET - STOP_INDICATOR_SIZE / 2;
+        let stop_indicator_top = track_top + (TRACK_HEIGHT - STOP_INDICATOR_SIZE) / 2;
+
+        if is_visible && inactive_width > 0 && stop_indicator_left > inactive_left + 2 {
+            let _ = adapter_command(AdapterCommand::SetVisible(self.stop_indicator_handle, true));
+            let _ = adapter_command(AdapterCommand::SetPosition(
+                self.stop_indicator_handle,
+                (stop_indicator_left, stop_indicator_top),
+            ));
+        } else {
+            let _ = adapter_command(AdapterCommand::SetVisible(
+                self.stop_indicator_handle,
+                false,
+            ));
+        }
     }
 }
 
@@ -432,6 +493,11 @@ impl Widget for MaterialSlider {
         let _ = adapter_command(AdapterCommand::Remove(self.hit_handle));
         let _ = adapter_command(AdapterCommand::SetVisible(self.thumb_handle, false));
         let _ = adapter_command(AdapterCommand::Remove(self.thumb_handle));
+        let _ = adapter_command(AdapterCommand::SetVisible(
+            self.stop_indicator_handle,
+            false,
+        ));
+        let _ = adapter_command(AdapterCommand::Remove(self.stop_indicator_handle));
         let _ = adapter_command(AdapterCommand::SetVisible(
             self.inactive_track_handle,
             false,
@@ -461,7 +527,7 @@ impl Widget for MaterialSlider {
     }
 
     fn get_z_size(&mut self) -> i16 {
-        4
+        5
     }
 
     fn set_z(&mut self, z_index: i16) {
@@ -470,13 +536,20 @@ impl Widget for MaterialSlider {
             self.inactive_track_handle,
             z_index.saturating_add(1),
         ));
+
         let _ = adapter_command(AdapterCommand::SetZ(
-            self.thumb_handle,
+            self.stop_indicator_handle,
             z_index.saturating_add(2),
         ));
+
+        let _ = adapter_command(AdapterCommand::SetZ(
+            self.thumb_handle,
+            z_index.saturating_add(3),
+        ));
+
         let _ = adapter_command(AdapterCommand::SetZ(
             self.hit_handle,
-            z_index.saturating_add(3),
+            z_index.saturating_add(4),
         ));
     }
 
@@ -485,14 +558,22 @@ impl Widget for MaterialSlider {
             self.active_track_handle,
             vcanvas_handle,
         ));
+
         let _ = adapter_command(AdapterCommand::SharedVCanvas(
             self.inactive_track_handle,
             vcanvas_handle,
         ));
+
+        let _ = adapter_command(AdapterCommand::SharedVCanvas(
+            self.stop_indicator_handle,
+            vcanvas_handle,
+        ));
+
         let _ = adapter_command(AdapterCommand::SharedVCanvas(
             self.thumb_handle,
             vcanvas_handle,
         ));
+
         let _ = adapter_command(AdapterCommand::SharedVCanvas(
             self.hit_handle,
             vcanvas_handle,
