@@ -165,6 +165,17 @@ fn test_screen() {
         },
     }
 
+    // Свитч
+    let mut switch_enabled = spark!(false);
+
+    mswitch! {
+        position: (480, 270),
+        value: switch_enabled,
+        on_click: || {
+            switch_enabled = !switch_enabled;
+        },
+    }
+
     text! {
         text: "Firework",
         position: (x, 200),

@@ -4,3 +4,4 @@
 pub mod button;
 pub mod card;
 pub mod shadow;
+pub mod switch;
