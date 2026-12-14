@@ -1,6 +1,4 @@
-mod adapter;
-
-use adapter::egui_adapter;
+use firework_egui::egui_adapter;
 use firework_ui::{BuildContext, Prop, TouchEvent, component, raw, ui};
 
 component! {

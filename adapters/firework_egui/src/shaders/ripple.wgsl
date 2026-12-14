@@ -1,3 +1,6 @@
+// Часть проекта Firework с открытым исходным кодом.
+// Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
+
 struct Uniforms {
     v0: vec4<f32>,
     v1: vec4<f32>,
@@ -135,3 +138,4 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let box_mask = 1.0 - smoothstep(-0.75, 0.75, sd_rounded_box(p, rect_size, rounding));
     return mix(wave_color, vec4<f32>(1.0, 1.0, 1.0, 1.0), sp) * box_mask;
 }
+

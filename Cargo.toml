@@ -6,7 +6,7 @@ members = ["examples/example-async",
   "examples/example-simple", "examples/example-window",
   "firework",
   "crates/firework_compiler",
-  "crates/firework_dev", "crates/firework_devtools", "examples/example-router",
+  "crates/firework_dev", "crates/firework_devtools", "examples/example-router", "adapters/firework_egui",
 ]
 
 [profile.release]
@@ -25,3 +25,5 @@ firework_adapter = { path = "./crates/firework_adapter" }
 firework_compiler = { path = "./crates/firework_compiler" }
 firework_dev = { path = "./crates/firework_dev" }
 firework_devtools = { path = "./crates/firework_devtools" }
+
+firework_egui = { path = "./adapters/firework_egui" }

@@ -1,0 +1,13 @@
+[package]
+name = "firework_egui"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["glow"]
+glow = ["eframe/glow"]
+wgpu = ["eframe/wgpu"]
+
+[dependencies]
+eframe = "0.29"
+firework_ui = { workspace = true, features = ["safety"] }

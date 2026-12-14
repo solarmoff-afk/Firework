@@ -1,3 +1,6 @@
+// Часть проекта Firework с открытым исходным кодом.
+// Лицензия EPL 2.0, подробнее в файле LICENSE. Copyright (c) 2026 Firework
+
 #version 150
 
 in vec2 v_local_pos;
@@ -106,3 +109,4 @@ void main() {
     float box_mask = 1.0 - smoothstep(-0.75, 0.75, sd_rounded_box(p, u_rect_size, u_rounding));
     fragColor = mix(wave_color, vec4(1.0), sp) * box_mask;
 }
+
