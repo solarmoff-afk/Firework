@@ -74,9 +74,41 @@ fn test_screen() {
         font_size: 18,
     }
 
+    // Выбор валюты
+    let mut currency_index = spark!(0usize);
+    let mut currency_label = spark!(String::new());
+
+    msegment! {
+        position: (COL_X, 428),
+        width: COL_W,
+        button: "$",
+        button: "€",
+        button: "£",
+        button: "¥",
+        selected: currency_index,
+        on_group_click: |index| {
+            currency_index = index;
+        },
+    }
+
+    currency_label = match currency_index {
+        1 => "USD ($)".to_string(),
+        2 => "EUR (€)".to_string(),
+        3 => "GBP (£)".to_string(),
+        4 => "JPY (¥)".to_string(),
+        _ => "Unknown".to_string(),
+    };
+
+    text! {
+        text: format!("Currency: {}", currency_label),
+        position: (COL_X, 480),
+        color: (40, 40, 40),
+        font_size: 18,
+    }
+
     // FAB
     mfab! {
-        position: (COL_X, 436),
+        position: (COL_X, 528),
         text: "+",
     }
 }
