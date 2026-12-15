@@ -16,6 +16,7 @@ pub fn is_widget(name: &str) -> bool {
     name == "mslider"   ||
     name == "mfab"      ||
     name == "mbadge"    ||
+    name == "msegment"  ||
 
     // Функциональные виджеты, они не имеют набора рендер примитивов (скина) и
     // нужны для выполнения логики с синтаксисом DSL виджет
@@ -41,6 +42,7 @@ pub fn is_ui_widget(name: &str) -> bool {
         || name == "mslider"
         || name == "mfab"
         || name == "mbadge"
+        || name == "msegment"
 }
 
 /// Эта функция определяет явлется ли макрос лайаутом, лайаут это контейнер который
@@ -58,4 +60,41 @@ pub fn is_layout(name: &str) -> bool {
 /// Является ли это функциональным виджетом
 pub fn is_functional_widget(name: &str) -> bool {
     name == "layout" || name == "component"
+}
+
+/// Эта структура нужна чтобы упаковать доступные ивенты в трейте Widget для виджета. Это нужно
+/// для того, чтобы уменшить количества кода на выхлопе компилятора, что ускоряет компиляцию
+/// и улучшает читаемость expand
+pub struct SupportWidgetEvents {
+    pub on_click: bool,
+    pub on_touch: bool,
+}
+
+pub fn check_support_widget(name: &str) -> SupportWidgetEvents {
+    match name {
+        "mbutton" => SupportWidgetEvents {
+            on_click: true,
+            on_touch: false,
+        },
+
+        "mswitch" => SupportWidgetEvents {
+            on_click: true,
+            on_touch: false,
+        },
+
+        "mfab" => SupportWidgetEvents {
+            on_click: true,
+            on_touch: false,
+        },
+
+        "mslider" => SupportWidgetEvents {
+            on_click: false,
+            on_touch: true,
+        },
+
+        &_ => SupportWidgetEvents {
+            on_click: false,
+            on_touch: false,
+        },
+    }
 }

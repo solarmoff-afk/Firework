@@ -235,6 +235,9 @@ pub fn map_skin(widget_name: &str) -> Option<String> {
         "mfab" => Some("firework_ui::MaterialFab".to_string()),
         "mbadge" => Some("firework_ui::MaterialBadge".to_string()),
 
+        // TODO: Сделать виджет msegment
+        "msegment" => Some("firework_ui::MaterialSegment".to_string()),
+
         // Не имеет скина так как явлется функциональным виджетом
         _ => None,
     }
