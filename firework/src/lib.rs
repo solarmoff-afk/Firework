@@ -31,6 +31,11 @@ pub use std_widgets::material::fab::MaterialFab;
 pub use std_widgets::material::shadow::MaterialShadow;
 pub use std_widgets::material::slider::MaterialSlider;
 pub use std_widgets::material::switch::MaterialSwitch;
+
+pub use std_widgets::material::segment::MaterialSegment;
+#[cfg(not(feature = "no-alloc"))]
+pub use std_widgets::material::segment::MaterialSegmentDynamic;
+
 pub use std_widgets::surface::DefaultSkinSurface;
 pub use std_widgets::text::DefaultTextSkin;
 pub use std_widgets::timer::Timer;
@@ -155,6 +160,11 @@ pub enum CurrentEvent {
     Slide {
         slider_id: usize,
         value: i32,
+    },
+
+    GroupClick {
+        group_id: usize,
+        index: usize,
     },
 }
 

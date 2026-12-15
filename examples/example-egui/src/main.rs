@@ -210,6 +210,29 @@ fn test_screen() {
         },
     }
 
+    // Сегментная кнопка
+    let mut segment_index = spark!(1usize);
+
+    msegment! {
+        position: (100, 580),
+        width: 240,
+        button: "Day",
+        button: "Week",
+        button: "Month",
+        selected: 1,
+        on_group_click: |index| {
+            println!("{index}");
+            segment_index = index;
+        },
+    }
+
+    text! {
+        text: format!("Segment: {}", segment_index),
+        position: (100, 632),
+        color: (40, 40, 40),
+        font_size: 18,
+    }
+
     text! {
         text: "Firework",
         position: (x, 200),

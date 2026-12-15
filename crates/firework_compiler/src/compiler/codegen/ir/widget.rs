@@ -69,6 +69,7 @@ pub enum SpecialWidget {
     None,
     Timer(TimerWidget),
     Slider,
+    Group,
 }
 
 /// Таймер это функциональный виджет, который выполняет какое-то действие спустя указанное

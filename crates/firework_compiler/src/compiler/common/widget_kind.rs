@@ -92,6 +92,11 @@ pub fn check_support_widget(name: &str) -> SupportWidgetEvents {
             on_touch: true,
         },
 
+        "msegment" => SupportWidgetEvents {
+            on_click: false,
+            on_touch: true,
+        },
+
         &_ => SupportWidgetEvents {
             on_click: false,
             on_touch: false,

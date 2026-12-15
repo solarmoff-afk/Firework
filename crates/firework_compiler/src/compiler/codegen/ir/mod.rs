@@ -147,6 +147,7 @@ pub struct ComponentEvents {
     pub on_touch: bool,
     pub on_timeout: bool,
     pub on_slide: bool,
+    pub on_group_click: bool,
 }
 
 #[derive(Debug, Clone, Default)]

@@ -138,12 +138,26 @@ impl<'ast> Analyzer {
                         }
                     }
 
+                    "on_group_click" => {
+                        if let Some(component_name) = &self.context.now_component.0
+                            && let Some(component) =
+                                self.context.ir.component_structs.get_mut(component_name)
+                        {
+                            component.events.on_group_click = true;
+                        }
+                    }
+
                     _ => {}
                 }
+
+                // Локальная переменная для того, чтобы не добавлять индекс если это не статик
+                // проп, но в элементе есть статичные пропсы
+                let mut is_static_prop = false;
 
                 if let Some(ref info) = widget_info {
                     if prop_name.as_str() == info.static_prop.as_str() {
                         static_props_count += 1;
+                        is_static_prop = true;
                     }
 
                     if prop_name.as_str() == info.dynamic_prop.as_str() {
@@ -156,7 +170,7 @@ impl<'ast> Analyzer {
                 // в структуру добавляется Some(индекс). Это нужно чтобы при кодогенерации
                 // вызывать не просто метод пропа, а ещё и вторым аргументом передавать
                 // индекс, чтобы он вставлял нужный элемент в массив по этому индексу
-                let static_prop = if static_props_count == 0 {
+                let static_prop = if static_props_count == 0 || !is_static_prop {
                     None
                 } else {
                     Some(static_props_count)
@@ -303,6 +317,10 @@ impl<'ast> Analyzer {
             // Слайдеры
             if name == "mslider" {
                 special = SpecialWidget::Slider;
+            }
+
+            if name == "msegment" {
+                special = SpecialWidget::Group;
             }
 
             // Если это вставка компонента в экран или другой компонент мы должны найти target

@@ -171,6 +171,18 @@ impl CodeBuilder {
                                 }
                             }),
 
+                            "on_group_click" => quote_spanned! (span => {
+                                if let firework_ui::CurrentEvent::GroupClick {
+                                    group_id: _fwrt_group_id,
+                                    index: _fwrt_group_index,
+                                } = firework_ui::take_current_event() {
+                                    if _fwrt_group_id == _fwc_wb_1.__id() {
+                                        let mut _fwc_cl = #closure_expr;
+                                        _fwc_cl(_fwrt_group_index);
+                                    }
+                                }
+                            }),
+
                             &_ => quote! {},
                         };
 
@@ -843,5 +855,5 @@ fn need_skip_props(props: &str) -> bool {
 }
 
 fn is_event(props: &str) -> bool {
-    props == "on_click" || props == "on_touch" || props == "on_slide"
+    props == "on_click" || props == "on_touch" || props == "on_slide" || props == "on_group_click"
 }

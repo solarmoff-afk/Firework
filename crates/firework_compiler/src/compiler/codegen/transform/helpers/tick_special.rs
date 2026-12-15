@@ -37,6 +37,17 @@ impl CodegenVisitor<'_> {
                 };
             }
 
+            SpecialWidget::Group => {
+                resolver = quote! {
+                    if _fwc_wb_2 {
+                        firework_ui::dispatch_event(firework_ui::CurrentEvent::GroupClick {
+                            group_id: _fwc_element.__id(),
+                            index: _fwc_element.last_clicked_index(),
+                        });
+                    }
+                };
+            }
+
             SpecialWidget::None => {}
         }
 

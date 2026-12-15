@@ -209,6 +209,12 @@ impl CodegenVisitor<'_> {
             &null_tokens
         };
 
+        let on_group_click_tokens = if declaration.events.on_group_click {
+            &flash_tokens
+        } else {
+            &null_tokens
+        };
+
         let mut visible_tokens = quote! {
             if firework_ui::tiny_matches!(_context.cycle, firework_ui::LifeCycle::Event) {
                 match firework_ui::take_current_event() {
@@ -219,12 +225,19 @@ impl CodegenVisitor<'_> {
                     } => {
                         #on_touch_tokens
                     }
+
                     firework_ui::CurrentEvent::Timeout { .. } => {
                         #on_timeout_tokens
                     }
+
                     firework_ui::CurrentEvent::Slide { .. } => {
                         #on_slide_tokens
                     }
+
+                    firework_ui::CurrentEvent::GroupClick { .. } => {
+                        #on_group_click_tokens
+                    }
+
                     _ => {}
                 }
             }
