@@ -233,6 +233,38 @@ fn test_screen() {
         font_size: 18,
     }
 
+    // Купртино элементы
+    let mut cupertino_switch_enabled = spark!(true);
+    let mut cupertino_slider_value = spark!(50i32);
+
+    cbutton! {
+        position: (800, 20),
+        filled: true,
+        text: "Cupertino",
+        on_click: || {
+            println!("Cupertino button clicked");
+        },
+    }
+
+    cswitch! {
+        position: (800, 120),
+        value: cupertino_switch_enabled,
+        on_click: || {
+            cupertino_switch_enabled = !cupertino_switch_enabled;
+        },
+    }
+
+    cslider! {
+        position: (800, 220),
+        width: 220,
+        minimum: 0,
+        maximum: 100,
+        value: cupertino_slider_value,
+        on_slide: |progress| {
+            cupertino_slider_value = progress;
+        },
+    }
+
     text! {
         text: "Firework",
         position: (x, 200),

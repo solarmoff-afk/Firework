@@ -234,9 +234,12 @@ pub fn map_skin(widget_name: &str) -> Option<String> {
         "mslider" => Some("firework_ui::MaterialSlider".to_string()),
         "mfab" => Some("firework_ui::MaterialFab".to_string()),
         "mbadge" => Some("firework_ui::MaterialBadge".to_string()),
-
-        // TODO: Сделать виджет msegment
         "msegment" => Some("firework_ui::MaterialSegment".to_string()),
+
+        // Cupertino
+        "cbutton" => Some("firework_ui::CupertinoButton".to_string()),
+        "cswitch" => Some("firework_ui::CupertinoSwitch".to_string()),
+        "cslider" => Some("firework_ui::CupertinoSlider".to_string()),
 
         // Не имеет скина так как явлется функциональным виджетом
         _ => None,

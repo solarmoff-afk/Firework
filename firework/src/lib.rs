@@ -36,6 +36,11 @@ pub use std_widgets::material::segment::MaterialSegment;
 #[cfg(not(feature = "no-alloc"))]
 pub use std_widgets::material::segment::MaterialSegmentDynamic;
 
+// Cupertino
+pub use std_widgets::cupertino::button::CupertinoButton;
+pub use std_widgets::cupertino::slider::CupertinoSlider;
+pub use std_widgets::cupertino::switch::CupertinoSwitch;
+
 pub use std_widgets::surface::DefaultSkinSurface;
 pub use std_widgets::text::DefaultTextSkin;
 pub use std_widgets::timer::Timer;

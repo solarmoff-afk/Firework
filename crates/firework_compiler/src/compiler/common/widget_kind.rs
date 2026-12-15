@@ -17,6 +17,9 @@ pub fn is_widget(name: &str) -> bool {
     name == "mfab"      ||
     name == "mbadge"    ||
     name == "msegment"  ||
+    name == "cbutton"   ||
+    name == "cswitch"   ||
+    name == "cslider"   ||
 
     // Функциональные виджеты, они не имеют набора рендер примитивов (скина) и
     // нужны для выполнения логики с синтаксисом DSL виджет
@@ -43,6 +46,11 @@ pub fn is_ui_widget(name: &str) -> bool {
         || name == "mfab"
         || name == "mbadge"
         || name == "msegment"
+
+        // Cupertino
+        || name == "cbutton"
+        || name == "cswitch"
+        || name == "cslider"
 }
 
 /// Эта функция определяет явлется ли макрос лайаутом, лайаут это контейнер который
@@ -93,6 +101,22 @@ pub fn check_support_widget(name: &str) -> SupportWidgetEvents {
         },
 
         "msegment" => SupportWidgetEvents {
+            on_click: false,
+            on_touch: true,
+        },
+
+        // Cupertino
+        "cbutton" => SupportWidgetEvents {
+            on_click: false,
+            on_touch: true,
+        },
+
+        "cswitch" => SupportWidgetEvents {
+            on_click: false,
+            on_touch: true,
+        },
+
+        "cslider" => SupportWidgetEvents {
             on_click: false,
             on_touch: true,
         },

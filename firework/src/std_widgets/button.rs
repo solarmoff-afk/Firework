@@ -383,6 +383,10 @@ impl DefaultButtonSkin {
     pub fn __get_position(&self) -> (i32, i32) {
         self.pos
     }
+
+    pub fn __get_text_id(&self) -> usize {
+        self.text
+    }
 }
 
 impl Widget for DefaultButtonSkin {
