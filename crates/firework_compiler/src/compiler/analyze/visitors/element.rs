@@ -8,7 +8,7 @@ pub use super::super::*;
 
 use crate::compiler::codegen::ir::TimerWidget;
 use crate::compiler::codegen::ir::{ScreenWidgetType, SpecialWidget, WidgetDescription};
-use crate::compiler::common::widget_kind::{is_functional_widget, is_ui_widget};
+use crate::compiler::common::widget_kind::{check_widget_info, is_functional_widget, is_ui_widget};
 
 impl<'ast> Analyzer {
     /// Макрос который используются не в выражении, а как отдельный statement (команда)
@@ -78,6 +78,22 @@ impl<'ast> Analyzer {
             // компонента
             let mut generics: Vec<Ident> = Vec::new();
 
+            // Динамические виджеты это виджеты, которые имеют N количество элементов которые
+            // задаются в коде экрана/компонента где виджет используется. У таких виджетов есть
+            // статические пропы и динамические. Статические пропы захардкожены в коде и
+            // компилятор может их посчитать, статически выделив массив. Динамический прос же
+            // сразу передаёт вектор, что делает виджет сразу же действительно динамическим,
+            // но при этом такой код не скомпилируется в no_alloc. Статические пропсы нельзя
+            // использовать при активном динамическом
+            let widget_info = check_widget_info(&name);
+
+            // Количество статических пропсов, которое позже можно использовать чтобы задать
+            // количество статических элементов через константу в дженерике
+            let mut static_props_count = 0;
+
+            // Есть ли динамически проп
+            let mut dynamic_prop = false;
+
             for prop in &args.properties {
                 let prop_name = prop.name.to_string();
 
@@ -125,6 +141,27 @@ impl<'ast> Analyzer {
                     _ => {}
                 }
 
+                if let Some(ref info) = widget_info {
+                    if prop_name.as_str() == info.static_prop.as_str() {
+                        static_props_count += 1;
+                    }
+
+                    if prop_name.as_str() == info.dynamic_prop.as_str() {
+                        dynamic_prop = true;
+                    }
+                }
+
+                // Если этот про не статичный (то есть он не указан как статичный в информации
+                // виджета), то в структуру пропа добавляется None, а если он статичен, то
+                // в структуру добавляется Some(индекс). Это нужно чтобы при кодогенерации
+                // вызывать не просто метод пропа, а ещё и вторым аргументом передавать
+                // индекс, чтобы он вставлял нужный элемент в массив по этому индексу
+                let static_prop = if static_props_count == 0 {
+                    None
+                } else {
+                    Some(static_props_count)
+                };
+
                 let field_string = prop.value.to_token_stream().to_string();
                 let mut this_field = FireworkWidgetField {
                     sparks: Vec::new(),
@@ -133,6 +170,7 @@ impl<'ast> Analyzer {
 
                     // Изначально это не замыкание
                     is_fn: false,
+                    static_prop,
                 };
 
                 let analyze_result = self.get_sparks(&prop.value);
@@ -162,6 +200,16 @@ impl<'ast> Analyzer {
                 {
                     key_type = first.to_string();
                 }
+            }
+
+            // В динамических виджетах запрещено использовать и статические и динамически пропы
+            // вместе, это вызывает ошибку FE038
+            if dynamic_prop && static_props_count > 0 {
+                self.context.errors.push(compile_error_spanned(
+                    i.tokens.clone(),
+                    WIDGET_STATIC_DYNAMIC_MIX_ERROR,
+                ));
+                return;
             }
 
             // Если в инициализации виджета есть поле skin то это должна быть структура с
@@ -281,6 +329,13 @@ impl<'ast> Analyzer {
 
                     skin_field = generic.to_string();
                 }
+            }
+
+            if static_props_count > 0 {
+                skin_field = format!("{}<{}>", skin_field, static_props_count);
+            } else if dynamic_prop {
+                // Динамическая версия скина
+                skin_field = format!("{}Dynamic>", skin_field);
             }
 
             // Находимся ли мы внутри лайаута (проверка на то, есть ли хук на лайаут блок)

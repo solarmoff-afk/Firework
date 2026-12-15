@@ -23,6 +23,8 @@ pub struct FireworkWidgetField {
 
     // Является ли это замыканием
     pub is_fn: bool,
+
+    pub static_prop: Option<usize>,
 }
 
 /// Блок декларативного описания виджета, явлется самым сложным действием. Кодогенератор

@@ -323,6 +323,18 @@ error[FE037]: `#[capacity(...)]` expects a constant positive integer literal
    = note: for more information, see: [WORK IN PROGRESS]
 ";
 
+/// В динамических виджетах нельзя смешивать статические и динамические элементы. это нужно
+/// для упрощения состояний этих виджетов. Динамический виджет должен иметь единообразный
+/// способ построения
+pub const WIDGET_STATIC_DYNAMIC_MIX_ERROR: &str = "\
+error[FE038]: cannot mix static and dynamic children in a dynamic widget
+   = note: a dynamic widget must use either only static children (e.g. `button` in `msegment`)
+           or only dynamic children (e.g. `buttons` in `msegment`), but not both
+   = help: move static elements into a separate non-dynamic widget, or convert them to dynamic ones
+   = help: example: use either `msegment! { button: ..., }` or `msegment! { buttons: ..., }`
+   = note: for more information, see: [WORK IN PROGRESS]
+";
+
 pub fn compile_error_spanned<T: quote::ToTokens>(tokens: T, msg: &str) -> Error {
     Error::new_spanned(tokens, msg)
 }

@@ -98,3 +98,19 @@ pub fn check_support_widget(name: &str) -> SupportWidgetEvents {
         },
     }
 }
+
+pub struct WidgetInfo {
+    pub static_prop: String,
+    pub dynamic_prop: String,
+}
+
+pub fn check_widget_info(name: &str) -> Option<WidgetInfo> {
+    match name {
+        "msegment" => Some(WidgetInfo {
+            static_prop: "button".to_string(),
+            dynamic_prop: "buttons".to_string(),
+        }),
+
+        &_ => None,
+    }
+}

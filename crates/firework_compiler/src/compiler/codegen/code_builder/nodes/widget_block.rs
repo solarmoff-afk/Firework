@@ -259,9 +259,11 @@ impl CodeBuilder {
                 //  .position((10, 10)) // Имя поля становится вызовом метода
                 //                       // а вторая часть выражения становится
                 //                       // аргументов этого метода
-                widget_init.extend(quote! {
-                    .#method_ident(#field_value)
-                });
+                if let Some(static_prop) = field.static_prop {
+                    widget_init.extend(quote! { .#method_ident(#field_value, #static_prop) });
+                } else {
+                    widget_init.extend(quote! { .#method_ident(#field_value) });
+                };
 
                 if !field.sparks.is_empty() {
                     let mut condition = Vec::new();
@@ -301,9 +303,17 @@ impl CodeBuilder {
                         quote! {}
                     };
 
+                    // Если это статическое поле динамического виджета, то вторым аргументом
+                    // нужно передать его индекс
+                    let setter = if let Some(static_prop) = field.static_prop {
+                        quote! { _fwc_wb_1.#method_name(#field_value, #static_prop); }
+                    } else {
+                        quote! { _fwc_wb_1.#method_name(#field_value); }
+                    };
+
                     widget_reactive.extend(quote! {
                         if #( #condition )||* {
-                            _fwc_wb_1.#method_name(#field_value);
+                            #setter
                             #mark_layout_dirty
                             #mark_z_dirty
                         }

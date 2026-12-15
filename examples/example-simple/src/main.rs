@@ -2,16 +2,10 @@ use firework_ui::ui;
 
 #[ui]
 fn test_screen() {
-    let mut red = spark!(0u8);
-
-    hstack! {
-        hstack! {
-            rect! {
-                position: (100, 100),
-                size: 100,
-                color: (red, 0, 0),
-            }
-        }
+    msegment! {
+        button: "Hello",
+        button: "Hello 2",
+        button: "Hello 3",
     }
 }
 
