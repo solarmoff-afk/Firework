@@ -155,7 +155,7 @@ impl MasterContext {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub enum MasterLayer {
     Background,
     Foreground,
