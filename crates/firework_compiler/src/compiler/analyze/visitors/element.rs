@@ -358,7 +358,7 @@ impl<'ast> Analyzer {
                 skin_field = format!("{}<{}>", skin_field, static_props_count);
             } else if dynamic_prop {
                 // Динамическая версия скина
-                skin_field = format!("{}Dynamic>", skin_field);
+                skin_field = format!("{}Dynamic", skin_field);
             }
 
             // Находимся ли мы внутри лайаута (проверка на то, есть ли хук на лайаут блок)
