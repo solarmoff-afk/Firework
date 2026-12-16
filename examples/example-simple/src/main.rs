@@ -27,7 +27,7 @@ fn test_screen() {
     // TODO: Сделать автоматически
     app(MasterContext {
         layer: firework_ui::MasterLayer::Foreground,
-        z: _fwc_z, // HACK: Использовние скрытой переменной
+        z: _fwc_z,         // HACK: Использовние скрытой переменной
         event: _fwc_event, // HACK: Использование скрытой переменной
         build: _fwc_build, // HACK: Снова использование скрытой переменной
     });
