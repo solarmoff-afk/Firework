@@ -346,6 +346,19 @@ error[FE039]: `master! {}` requires a `target` field
    = note: for more information, see: [WORK IN PROGRESS]
 ";
 
+pub const MASTER_TARGET_SIGNATURE_ERROR: &str = "\
+error[FE040]: invalid signature for master screen target function
+   = note: master screen functions must have the signature `fn name(context: MasterContext)`
+   = note: the function must not be `unsafe`
+   = note: the single parameter must be named `context` and have type `MasterContext`
+           (or `firework_ui::MasterContext`)
+   = help: change the signature to: `fn name(context: MasterContext)`
+   = help: example: `pub fn app(context: MasterContext)` is valid
+   = help: example: `pub fn app(ctx: MasterContext)` is invalid (parameter must be named `context`)
+   = help: example: `pub unsafe fn app(context: MasterContext)` is invalid (`unsafe` is not allowed)
+   = note: for more information, see: [WORK IN PROGRESS]
+";
+
 pub fn compile_error_spanned<T: quote::ToTokens>(tokens: T, msg: &str) -> Error {
     Error::new_spanned(tokens, msg)
 }

@@ -16,6 +16,30 @@ impl<'ast> Analyzer {
     /// Генерирует заглушки для функций чтобы компилятор не выдал ошибку "функция отсуствует"
     /// вероятно это временное решение. Также собирает сигнатуру функции для кодогенератора
     pub(crate) fn analyze_item_fn<F: Function>(&mut self, node: &F) {
+        // Валидация master экрана
+        if self.context.flags.master {
+            let valid = node.sig().unsafety.is_none()
+                && node.sig().inputs.len() == 1
+                && matches!(
+                    &node.sig().inputs[0],
+                    FnArg::Typed(pat_type)
+                        if matches!(
+                            &*pat_type.ty,
+                            Type::Path(tp)
+                                if tp.path.segments.last().is_some_and(|s| s.ident == "MasterContext")
+                        )
+                        && matches!(&*pat_type.pat, syn::Pat::Ident(pi) if pi.ident == "context")
+                );
+
+            if !valid {
+                self.context.errors.push(compile_error_spanned(
+                    node.sig().ident.clone(),
+                    MASTER_TARGET_SIGNATURE_ERROR,
+                ));
+                return;
+            }
+        }
+
         self.lifetime_manager.item_scope = self.lifetime_manager.scope.clone();
         self.context.layouts_count = 0;
         self.context.functions_count += 1;
