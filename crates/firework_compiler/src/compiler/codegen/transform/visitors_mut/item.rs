@@ -529,8 +529,46 @@ impl CodegenVisitor<'_> {
                 let z_set = if !self.flags.master {
                     quote! { let mut _fwc_z: i16 = 0; }
                 } else {
-                    quote! { let mut _fwc_z: i16 = context.z; }
+                    quote! { let mut _fwc_z: i16 = *context.z; }
                 };
+
+                // Мастер экраны
+                // Токены для первого прохода мастер экрана. Здесь он начинает с нулевой
+                // z координаты и задаёт _fwc_z
+                let mut master_background_tokens = quote! {};
+
+                // Токены для второго прохода мастер экрана, здесь он уже берёт актуальный
+                // _fwc_z и рисует передний план над ним
+                let mut master_foreground_tokens = quote! {};
+
+                for master in &self.ir.masters {
+                    let master_ident = format_ident!("{}", master);
+
+                    let master_tokens = quote! {
+                        #master_ident(firework_ui::MasterContext {
+                            layer: _fwc_master_layer,
+                            z: &mut _fwc_z, // Мастер экран должен не только получать z, но и
+                                            // менять его, особенно для background прохода,
+                                            // который рисует всё раньше экрана
+                            event: _fwc_event,
+                            build: _fwc_build,
+                        });
+                    };
+
+                    master_background_tokens.extend(quote! {
+                        {
+                            let _fwc_master_layer = firework_ui::MasterLayer::Background;
+                            #master_tokens
+                        }
+                    });
+
+                    master_foreground_tokens.extend(quote! {
+                        {
+                            let _fwc_master_layer = firework_ui::MasterLayer::Foreground;
+                            #master_tokens
+                        }
+                    });
+                }
 
                 // Мёртвый код для shared режима, но так как он весь завёрнут в _{name}
                 // (с _) то предупреждений не будет, а компилятор раста просто вырежет
@@ -550,6 +588,7 @@ impl CodegenVisitor<'_> {
 
                     #init_depth
                     #global_to_local
+                    #master_background_tokens
                 }));
 
                 if !has_return {
@@ -623,6 +662,19 @@ impl CodegenVisitor<'_> {
                             self.#name = 0;
                         }));
                     }
+                }
+
+                final_stmts.extend(parse_batch(quote! {
+                    #master_foreground_tokens
+                }));
+
+                if self.flags.master {
+                    final_stmts.extend(parse_batch(quote! {
+                        // Синхронизация локального _fwc_z (который в мастере взят из .z поля,
+                        // но через разименование) и _fwc_z экрана по ссылке
+                        // context.z = _fwc_z;
+                        println!("Hi");
+                    }));
                 }
 
                 block.stmts = final_stmts;

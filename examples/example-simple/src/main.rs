@@ -2,6 +2,8 @@ use firework_ui::{MasterContext, master, ui};
 
 #[master]
 fn app(context: MasterContext) {
+    println!("{:#?}", context);
+
     foreground! {
         rect! {
             position: (10, 10),
@@ -12,6 +14,10 @@ fn app(context: MasterContext) {
 
 #[ui]
 fn test_screen() {
+    master! {
+        target: app,
+    }
+
     let mut red = spark!(0u8);
 
     hstack! {
@@ -23,14 +29,6 @@ fn test_screen() {
             }
         }
     }
-
-    // TODO: Сделать автоматически
-    app(MasterContext {
-        layer: firework_ui::MasterLayer::Foreground,
-        z: _fwc_z,         // HACK: Использовние скрытой переменной
-        event: _fwc_event, // HACK: Использование скрытой переменной
-        build: _fwc_build, // HACK: Снова использование скрытой переменной
-    });
 }
 
 fn main() {

@@ -37,6 +37,8 @@ impl MacroResolver {
             // Удаление дескриптора лайаута так как он не нужен в выходном коде
             "layout" => Some(Vec::new()),
 
+            "master" => Some(Vec::new()),
+
             // Это не маркер или его не нужно развёртывать на этом этапе
             _ => None,
         }
@@ -322,5 +324,21 @@ mod tests {
         assert!(expanded_code.contains("if true"));
         assert!(expanded_code.contains("let x = 42"));
         assert!(expanded_code.contains("return x"));
+    }
+
+    #[test]
+    fn test_expand_master_macro_removes() {
+        let input = quote! {
+            master! {
+                target: MyMaster,
+            };
+        };
+        let stmt = parse_stmt(input);
+
+        let result = MacroResolver::expand(&stmt);
+        assert!(result.is_some());
+
+        let expanded_stmts = result.unwrap();
+        assert!(expanded_stmts.is_empty());
     }
 }

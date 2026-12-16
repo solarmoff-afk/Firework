@@ -335,6 +335,17 @@ error[FE038]: cannot mix static and dynamic children in a dynamic widget
    = note: for more information, see: [WORK IN PROGRESS]
 ";
 
+/// В master! {} отсутствует обязательное поле target, либо оно не является простым
+/// идентификатором, чего требует master! {}
+pub const MASTER_TARGET_REQUIRED_ERROR: &str = "\
+error[FE039]: `master! {}` requires a `target` field
+   = note: `master! {}` registers a master screen and must specify the function to be called for it
+   = note: `target` must be a single identifier (a function name), not a complex expression
+   = help: add a `target` field: `master! { target: my_fn }`
+   = help: example: `master! { target: render_master }` instead of `master! { }`
+   = note: for more information, see: [WORK IN PROGRESS]
+";
+
 pub fn compile_error_spanned<T: quote::ToTokens>(tokens: T, msg: &str) -> Error {
     Error::new_spanned(tokens, msg)
 }

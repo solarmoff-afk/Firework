@@ -89,6 +89,11 @@ pub struct FireworkIR {
     pub in_helper: bool,
 
     span: Span,
+
+    // Мастеры этого экрана, которые пользователь объявил через master! {target: ...}
+    // вызов мастеров генерируется в самом начале (В background слое) и в самом конце
+    // (в foreground слое) и передаёт всю информацию экрана
+    pub masters: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -223,6 +228,7 @@ impl FireworkIR {
             shared: SharedData::new(),
             span: Span::call_site(),
             in_helper: false,
+            masters: Vec::new(),
         }
     }
 

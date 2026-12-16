@@ -30,6 +30,11 @@ impl<'ast> Analyzer {
         // держать как чистый раст
         if is_layout(&name) {
             self.handle_layout(i);
+        } else if name == "master" {
+            // Мастер это специальный экран который подключатеся к другим экранам. Его суть в
+            // том, что его можно использовать на множестве экранов, добавляя туда FAB, app_bar
+            // и друние виджеты и компоненты на задний и передний фон
+            self.handle_master(i);
         } else if is_widget(&name) {
             // Виджет это строительный блок ui, имеет синтаксис widget_name!(field: 123);
             // в отличии от лайаута там не валидный rust код, а специальный DSL который
@@ -646,6 +651,36 @@ impl<'ast> Analyzer {
         }
     }
 
+    fn handle_master(&mut self, i: &'ast Macro) {
+        let args: WidgetArgs = match syn::parse2(i.tokens.clone()) {
+            Ok(args) => args,
+            Err(_) => {
+                self.context
+                    .errors
+                    .push(compile_error_spanned(i.tokens.clone(), WIDGET_PARSE_ERROR));
+                return;
+            }
+        };
+
+        let mut target: Option<String> = None;
+
+        for prop in &args.properties {
+            if prop.name == "target" {
+                target = simple_path(&prop.value);
+            }
+        }
+
+        match target {
+            Some(some_target) => self.context.ir.masters.push(some_target),
+            None => {
+                self.context.errors.push(compile_error_spanned(
+                    i.tokens.clone(),
+                    MASTER_TARGET_REQUIRED_ERROR,
+                ));
+            }
+        }
+    }
+
     fn validate_element(&mut self, i: &'ast Macro, name: &str) -> bool {
         // Проверка что лайаут конфигурируется только один раз в лайаут блоке
         if name == "layout" {
@@ -690,6 +725,24 @@ pub fn simple_ident(expr: &Expr) -> Option<String> {
             None
         }
 
+        _ => None,
+    }
+}
+
+pub fn simple_path(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Path(path)
+            if path.qself.is_none() && path.path.segments.iter().all(|s| s.arguments.is_none()) =>
+        {
+            Some(
+                path.path
+                    .segments
+                    .iter()
+                    .map(|s| s.ident.to_string())
+                    .collect::<Vec<_>>()
+                    .join("::"),
+            )
+        }
         _ => None,
     }
 }

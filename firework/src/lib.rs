@@ -130,29 +130,12 @@ impl BuildContext {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct MasterContext {
+#[derive(Debug)]
+pub struct MasterContext<'a> {
     pub layer: MasterLayer,
-    pub z: i16,
+    pub z: &'a mut i16,
     pub event: LifeCycle,
     pub build: bool,
-}
-
-impl Default for MasterContext {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl MasterContext {
-    pub fn new() -> Self {
-        Self {
-            layer: MasterLayer::Zero,
-            z: 0,
-            event: LifeCycle::Zero,
-            build: false,
-        }
-    }
 }
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
