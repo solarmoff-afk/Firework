@@ -62,7 +62,12 @@ pub fn is_ui_widget(name: &str) -> bool {
 ///    // Код
 /// };
 pub fn is_layout(name: &str) -> bool {
-    name == "vstack" || name == "hstack" || name == "zstack" || name == "helper"
+    name == "vstack"
+        || name == "hstack"
+        || name == "zstack"
+        || name == "helper"
+        || name == "foreground"
+        || name == "background"
 }
 
 /// Является ли это функциональным виджетом

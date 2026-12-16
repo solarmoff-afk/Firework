@@ -10,7 +10,7 @@ use super::super::*;
 
 impl CodegenVisitor<'_> {
     #[cfg_attr(feature = "trace", instrument(skip_all, fields(function_name = ?function_name)))]
-    pub fn generate_flash_pass(&self, id: u128, function_name: &str) -> Block {
+    pub fn generate_flash_pass(&self, id: u128, function_name: &str, flags: CompileFlags) -> Block {
         let struct_name_raw = format!("ApplicationUiBlockStruct{}", id);
         let instance_name = struct_name_raw.to_uppercase();
 
@@ -58,30 +58,39 @@ impl CodegenVisitor<'_> {
         //  - Reactive: Пустышка чтобы обновление спарков не запустилось снова без
         //    явной причины. (Детальнее в ../code_builder/nodes/update_spark.rs)
         //  Функция сама устанавливает себя как фокус (SET_FOCUS константа)
-        let block_tokens = quote! {
-            {
-                #id_declaration
-                #instance_init
+        let block_tokens = if !flags.master {
+            quote! {
+                {
+                    #id_declaration
+                    #instance_init
 
-                if _fwc_id == ::firework_ui::get_focus_id() && !_fwc_build {
-                    _fwc_event = ::firework_ui::LifeCycle::Event;
-                } else {
-                    if _fwc_build {
-                        ::firework_ui::adapter_command(::firework_ui::AdapterCommand::RemoveAll);
-                        _fwc_event = ::firework_ui::LifeCycle::Build;
+                    if _fwc_id == ::firework_ui::get_focus_id() && !_fwc_build {
+                        _fwc_event = ::firework_ui::LifeCycle::Event;
                     } else {
-                        ::firework_ui::adapter_command(::firework_ui::AdapterCommand::RemoveAll);
-                        _fwc_event = ::firework_ui::LifeCycle::Navigate;
+                        if _fwc_build {
+                            ::firework_ui::adapter_command(::firework_ui::AdapterCommand::RemoveAll);
+                            _fwc_event = ::firework_ui::LifeCycle::Build;
+                        } else {
+                            ::firework_ui::adapter_command(::firework_ui::AdapterCommand::RemoveAll);
+                            _fwc_event = ::firework_ui::LifeCycle::Navigate;
+                        }
+
+                        ::firework_ui::set_tick_fn(#tick_ident);
                     }
 
-                    ::firework_ui::set_tick_fn(#tick_ident);
+                    ::firework_ui::set_focus_id(_fwc_id);
+                    ::firework_ui::set_focus(#fn_path);
                 }
-
-                ::firework_ui::set_focus_id(_fwc_id);
-                ::firework_ui::set_focus(#fn_path);
+            }
+        } else {
+            quote! {
+                {
+                    _fwc_event = context.event;
+                    _fwc_build = context.build;
+                }
             }
         };
 
-        syn::parse2(block_tokens).expect("IE: generate_flash_pass assembly failed")
+        syn::parse2(block_tokens).expect("IE(flash_pass.rs): generate_flash_pass assembly failed")
     }
 }

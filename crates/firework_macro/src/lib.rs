@@ -17,6 +17,7 @@ pub fn shared(input: TokenStream) -> TokenStream {
         false,
         cfg!(feature = "hot_reload"),
         None,
+        false,
     )
 }
 
@@ -28,6 +29,7 @@ pub fn component(input: TokenStream) -> TokenStream {
         false,
         cfg!(feature = "hot_reload"),
         None,
+        false,
     )
 }
 
@@ -39,6 +41,7 @@ pub fn ui_block(input: TokenStream) -> TokenStream {
         true,
         cfg!(feature = "hot_reload"),
         None,
+        false,
     )
 }
 
@@ -52,6 +55,19 @@ pub fn ui(args: proc_macro::TokenStream, input: TokenStream) -> TokenStream {
         true,
         cfg!(feature = "hot_reload"),
         route,
+        false,
+    )
+}
+
+#[proc_macro_attribute]
+pub fn master(_args: proc_macro::TokenStream, input: TokenStream) -> TokenStream {
+    process_macro(
+        input,
+        CompileType::Screen,
+        true,
+        cfg!(feature = "hot_reload"),
+        None,
+        true,
     )
 }
 
@@ -61,9 +77,10 @@ fn process_macro(
     use_counter: bool,
     hot_reload: bool,
     route: Option<String>,
+    master: bool,
 ) -> TokenStream {
     let input = parse_macro_input!(input);
-    process_compile(input, compile_type, use_counter, hot_reload, route).into()
+    process_compile(input, compile_type, use_counter, hot_reload, route, master).into()
 }
 
 #[proc_macro_attribute]

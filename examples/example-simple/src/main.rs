@@ -1,11 +1,27 @@
-use firework_ui::ui;
+use firework_ui::{MasterContext, master, ui};
+
+#[master]
+fn app(context: MasterContext) {
+    foreground! {
+        rect! {
+            position: (10, 10),
+            size: 100,
+        }
+    }
+}
 
 #[ui]
 fn test_screen() {
-    msegment! {
-        button: "Hello",
-        button: "Hello 2",
-        button: "Hello 3",
+    let mut red = spark!(0u8);
+
+    hstack! {
+        hstack! {
+            rect! {
+                position: (100, 100),
+                size: 100,
+                color: (red, 0, 0),
+            }
+        }
     }
 }
 

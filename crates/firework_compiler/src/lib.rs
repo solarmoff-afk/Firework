@@ -22,6 +22,7 @@ pub fn process_compile(
     use_counter: bool,
     hot_reload: bool,
     route: Option<String>,
+    master: bool,
 ) -> TokenStream2 {
     let ast = FireworkAst { tokens: input };
 
@@ -31,6 +32,7 @@ pub fn process_compile(
 
         // HACK: Чтобы оставить структуру copy
         route: route.map(|s| &*Box::leak(s.into_boxed_str())),
+        master,
     };
 
     let id = if use_counter {

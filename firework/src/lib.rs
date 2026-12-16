@@ -16,7 +16,7 @@ use std::cell::RefCell;
 pub use firework_adapter::{
     AdapterClickPhase, AdapterCommand, AdapterEvent, AdapterResult, RippleParams, ShaderLanguage,
 };
-pub use firework_macro::{component, effect, shared, ui};
+pub use firework_macro::{component, effect, master, shared, ui};
 
 pub use null_adapter::{null_adapter, test_null_adapter};
 pub use runtime::dyn_list::{DynList, ListEntry};
@@ -128,6 +128,38 @@ impl BuildContext {
             cycle: LifeCycle::Zero,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct MasterContext {
+    pub layer: MasterLayer,
+    pub z: i16,
+    pub event: LifeCycle,
+    pub build: bool,
+}
+
+impl Default for MasterContext {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MasterContext {
+    pub fn new() -> Self {
+        Self {
+            layer: MasterLayer::Zero,
+            z: 0,
+            event: LifeCycle::Zero,
+            build: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum MasterLayer {
+    Background,
+    Foreground,
+    Zero,
 }
 
 /// A simpler implementation of the matches macro separate from STD for use in

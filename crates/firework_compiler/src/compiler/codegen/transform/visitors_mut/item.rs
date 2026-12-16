@@ -399,7 +399,7 @@ impl CodegenVisitor<'_> {
             let mut original_block = std::mem::replace(block, parse_quote!({}));
 
             let reactive_output = self.generate_reactive(id);
-            let generated_block = self.generate_flash_pass(id, &function_name);
+            let generated_block = self.generate_flash_pass(id, &function_name, self.flags);
 
             let bitmask_statements = reactive_output.bitmask_statements;
             let bitmask_clone_statements = reactive_output.bitmask_clone_statements;
@@ -523,11 +523,20 @@ impl CodegenVisitor<'_> {
                     quote! {}
                 };
 
+                // Для мастер экрана нужно брать z из контекста, так как foreground запуск
+                // мастера должен запуститься на актуальном z после background запуска мастера
+                // и z экрана со всеми его компонентами и виджетами
+                let z_set = if !self.flags.master {
+                    quote! { let mut _fwc_z: i16 = 0; }
+                } else {
+                    quote! { let mut _fwc_z: i16 = context.z; }
+                };
+
                 // Мёртвый код для shared режима, но так как он весь завёрнут в _{name}
                 // (с _) то предупреждений не будет, а компилятор раста просто вырежет
                 // этот код в релизной сборке как мёртвый
                 final_stmts.extend(parse_batch(quote! {
-                    let mut _fwc_z: i16 = 0;
+                    #z_set
                     let mut _fwc_z_dirty = false;
                     #init_event_statement
                     #init_code

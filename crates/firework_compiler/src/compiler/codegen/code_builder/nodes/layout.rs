@@ -23,6 +23,23 @@ impl CodeBuilder {
                 return false;
             }
 
+            // Для master
+            if name == "foreground" || name == "background" {
+                let variant = match name.as_str() {
+                    "foreground" => format_ident!("Foreground"),
+                    "background" => format_ident!("Background"),
+                    &_ => format_ident!("Zero"),
+                };
+
+                final_tokens.extend(quote_spanned!(span=>
+                    if context.layer == firework_ui::MasterLayer::#variant {
+                        #processed_body
+                    }
+                ));
+
+                return true;
+            }
+
             let depth = *depth;
             let is_component = matches!(visitor.flags.compile_type, CompileType::Component);
 

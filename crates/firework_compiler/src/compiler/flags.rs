@@ -17,6 +17,8 @@ pub struct CompileFlags {
     // роутинга этого экрана. К слову, тут тот ещё хак, чтобы не убирать copy у структуры
     #[allow(dead_code)]
     pub route: Option<&'static str>,
+
+    pub master: bool,
 }
 
 impl CompileFlags {
@@ -25,6 +27,7 @@ impl CompileFlags {
             compile_type: CompileType::Screen,
             hot_reload: false,
             route: None,
+            master: false,
         }
     }
 }
