@@ -146,7 +146,7 @@ pub(crate) fn set_field_default(instance_name: &str, field_name: &str, value: &s
     // нужно возвести имя структуры в верхний регистр
     let instance_name_upper = instance_name.to_uppercase();
     format!(
-        "unsafe {{ (*::core::ptr::addr_of_mut!({}_INSTANCE)).{} = Some({}) }};\n",
+        "unsafe {{ (*::core::ptr::addr_of_mut!({}_INSTANCE)).{} = Some({}); }};\n",
         instance_name_upper, field_name, value,
     )
 }

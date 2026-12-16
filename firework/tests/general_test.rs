@@ -10,8 +10,11 @@ use firework_ui::{
     test_null_adapter, ui,
 };
 use std::cell::RefCell;
+use std::sync::Mutex;
 
 type AdapterCommand = TestCommand;
+
+static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 thread_local! {
     static STREAM_COMMANDS: RefCell<Vec<TestCommand>> = const { RefCell::new(Vec::new()) };
@@ -52,6 +55,7 @@ fn test_effect_reactive_screen() {
 
 #[test]
 fn test_effect_reactive() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_effect_reactive_screen);
 
     assert_eq!(
@@ -93,6 +97,7 @@ fn test_effect_multiple_deps_batching_screen() {
 
 #[test]
 fn test_effect_multiple_deps_batching() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_effect_multiple_deps_batching_screen);
 
     assert_eq!(
@@ -137,6 +142,7 @@ fn test_effect_inside_condition_screen() {
 
 #[test]
 fn test_effect_inside_condition() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_effect_inside_condition_screen);
 
     assert_eq!(
@@ -177,6 +183,7 @@ fn test_events_screen() {
 
 #[test]
 fn test_events_on_click_and_on_touch() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_stream_commands();
     run_with_adapter(stream_adapter, test_events_screen);
 
@@ -253,6 +260,7 @@ fn test_timer_screen() {
 
 #[test]
 fn test_timer_lifecycle() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_stream_commands();
     run_with_adapter(stream_adapter, test_timer_screen);
 
@@ -300,6 +308,7 @@ fn test_text_braced_format_screen() {
 
 #[test]
 fn test_text_braced_format() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_text_braced_format_screen);
 
     assert_eq!(
@@ -352,6 +361,7 @@ fn test_while_loop_dynamic_screen() {
 
 #[test]
 fn test_while_loop_dynamic() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_while_loop_dynamic_screen);
 
     assert_eq!(
@@ -397,6 +407,7 @@ fn test_early_return_screen() {
 
 #[test]
 fn test_early_return_preserves_spark() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_stream_commands();
     run_with_adapter(stream_adapter, test_early_return_screen);
 
@@ -455,6 +466,7 @@ fn nav_screen_b() {
 
 #[test]
 fn test_screen_navigation_build_and_navigate() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_stream_commands();
 
     // Build экрана A: counter 1 -> 2
@@ -533,6 +545,7 @@ fn test_match_with_guard_screen() {
 
 #[test]
 fn test_match_with_guard() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_match_with_guard_screen);
 
     assert_eq!(
@@ -575,6 +588,7 @@ fn test_rect_dimensions_and_alpha_screen() {
 
 #[test]
 fn test_rect_dimensions_and_alpha() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let commands = TestHarness::run(test_rect_dimensions_and_alpha_screen);
 
     assert_eq!(

@@ -7,8 +7,11 @@ use firework_ui::{
     run_with_adapter, test_null_adapter, ui,
 };
 use std::cell::RefCell;
+use std::sync::Mutex;
 
 type AdapterCommand = TestCommand;
+
+static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 thread_local! {
     static TIMER_COMMANDS: RefCell<Vec<TestCommand>> = const { RefCell::new(Vec::new()) };
@@ -58,6 +61,7 @@ fn test_timer_pause_resume_screen() {
 
 #[test]
 fn test_timer_pause_and_resume_conditional() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_commands();
     run_with_adapter(timer_adapter, test_timer_pause_resume_screen);
 
@@ -120,6 +124,7 @@ fn test_timer_initially_hidden_screen() {
 
 #[test]
 fn test_timer_initially_hidden_does_not_tick() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_commands();
     run_with_adapter(timer_adapter, test_timer_initially_hidden_screen);
     let _ = take_commands();
@@ -178,6 +183,7 @@ fn test_timer_in_component_screen() {
 
 #[test]
 fn test_timer_in_component() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_commands();
     run_with_adapter(timer_adapter, test_timer_in_component_screen);
 
@@ -230,6 +236,7 @@ fn test_timer_component_conditional_pause_screen() {
 
 #[test]
 fn test_timer_in_conditional_component_pause() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_commands();
     run_with_adapter(timer_adapter, test_timer_component_conditional_pause_screen);
     let _ = take_commands();
@@ -285,6 +292,7 @@ fn test_timer_component_in_dynlist_screen() {
 
 #[test]
 fn test_timer_component_in_dynlist_fires_and_unmounts() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_commands();
     run_with_adapter(timer_adapter, test_timer_component_in_dynlist_screen);
 
@@ -367,6 +375,7 @@ fn test_timer_component_in_dynlist_unmount_stops_pending_timer_screen() {
 
 #[test]
 fn test_timer_component_in_dynlist_unmount_stops_pending_timer() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = take_commands();
     run_with_adapter(
         timer_adapter,
